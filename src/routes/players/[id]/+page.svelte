@@ -32,8 +32,9 @@
 					{#if data.cosmetics.badge}<Flair badge={data.cosmetics.badge} />{/if}
 				</div>
 				<span class="muted small">
-					{#if data.cosmetics.title}<span class="cos-title">{data.cosmetics.title}</span
-						>{' · '}{/if}{n}
+					{#if data.cosmetics.title}<span class="cos"
+							><span class="cos-title">{data.cosmetics.title}</span>{' · '}</span
+						>{/if}{n}
 					season{n === 1 ? '' : 's'} · first season {data.first}
 				</span>
 			</div>
@@ -94,9 +95,26 @@
 		sort={data.sort}
 		page={data.page}
 	/>
+
+	<!-- A viewer's own choice, kept in a cookie: it needs no account and no JavaScript. -->
+	<form method="POST" action="?/cosmetics" class="muted small cos-pref">
+		{#if data.plain}
+			<span>Titles and badges are hidden for you on every page.</span>
+			<button class="pb-btn pb-btn-ghost pb-btn-sm">Show them again</button>
+		{:else}
+			<span>Rather see plain names?</span>
+			<button class="pb-btn pb-btn-ghost pb-btn-sm">Hide titles and badges</button>
+		{/if}
+	</form>
 </div>
 
 <style>
+	.cos-pref {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 12px;
+	}
 	.who {
 		display: flex;
 		flex-direction: column;
