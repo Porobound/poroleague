@@ -28,6 +28,12 @@ const earn = (playerId: string, ids: string[]) =>
 			}))
 		)
 		.run();
+const FB = {
+	name: 'First Blood',
+	description: 'Win the first game of a match.',
+	icon: '/achievements/items/first-blood.png',
+	rank: 'bronze' as const
+};
 const slots = (id: string) => {
 	const p = db.select().from(players).where(eq(players.id, id)).get()!;
 	return [p.titleAchievement, p.badgeAchievement];
@@ -45,10 +51,18 @@ describe('equip', () => {
 
 	it('refuses an achievement the player does not own, saving nothing', () => {
 		seedPlayers(2);
-		earn('p1', ['first-blood']);
+		earn('p1', ['dice-bronze']);
 		earn('p2', ['champion']);
-		expect(equip('p1', { title: 'first-blood', badge: 'champion' })).toBe('badge');
+		expect(equip('p1', { title: 'dice-bronze', badge: 'champion' })).toBe('badge');
 		expect(slots('p1')).toEqual([null, null]);
+	});
+
+	it('refuses an achievement that gives no title as a title, like an unowned one', () => {
+		seedPlayers(1);
+		earn('p1', ['first-blood']);
+		expect(equip('p1', { title: 'first-blood', badge: 'first-blood' })).toBe('title');
+		expect(slots('p1')).toEqual([null, null]);
+		expect(equip('p1', { badge: 'first-blood' })).toBeNull();
 	});
 
 	it('refuses an id no longer in the list', () => {
@@ -59,8 +73,8 @@ describe('equip', () => {
 
 	it('clears a slot', () => {
 		seedPlayers(1);
-		earn('p1', ['first-blood']);
-		equip('p1', { title: 'first-blood', badge: 'first-blood' });
+		earn('p1', ['first-blood', 'champion']);
+		equip('p1', { title: 'champion', badge: 'first-blood' });
 		expect(equip('p1', { title: null, badge: 'first-blood' })).toBeNull();
 		expect(slots('p1')).toEqual([null, 'first-blood']);
 	});
@@ -148,6 +162,21 @@ describe('career page', () => {
 		}
 	});
 
+	it('a title-less achievement stored as a title (old dev data) shows nothing, without an error', async () => {
+		inSeason();
+		db.update(players)
+			.set({ titleAchievement: 'first-blood', badgeAchievement: 'first-blood' })
+			.where(eq(players.id, 'p1'))
+			.run();
+		expect((await career('p1', null)).cosmetics).toMatchObject({ title: null, badge: FB });
+		const mine = (await career('p1', as('p1'))).customize!;
+		expect(mine.choices.titles.map((o: { id: string }) => o.id)).toEqual(['champion']);
+		expect(await customize('p1', as('p1'), { title: '', badge: 'first-blood' })).toMatchObject({
+			message: expect.any(String)
+		});
+		expect(slots('p1')).toEqual([null, 'first-blood']);
+	});
+
 	it('refuses an unearned achievement with a message, and clears with empty values', async () => {
 		inSeason();
 		const r = (await customize('p1', as('p1'), { title: 'dynasty', badge: '' })) as {
@@ -156,7 +185,14 @@ describe('career page', () => {
 		};
 		expect(r.status).toBe(400);
 		expect(r.data.customizeError).toBe('You can’t wear that title yet.');
-		await customize('p1', as('p1'), { title: 'first-blood', badge: '' });
+		const none = (await customize('p1', as('p1'), { title: 'first-blood', badge: '' })) as {
+			status: number;
+			data: { customizeError: string };
+		};
+		expect(none.status).toBe(400);
+		expect(none.data.customizeError).toBe('That achievement gives no title.');
+		await customize('p1', as('p1'), { title: 'champion', badge: '' });
+		expect(slots('p1')).toEqual(['champion', null]);
 		await customize('p1', as('p1'), { title: '', badge: '' });
 		expect(slots('p1')).toEqual([null, null]);
 	});
@@ -164,25 +200,18 @@ describe('career page', () => {
 
 it('the season player page shows the same look', async () => {
 	inSeason();
-	equip('p1', { title: 'first-blood', badge: null });
+	equip('p1', { title: 'champion', badge: null });
 	const d = (await seasonPlayerPage({
 		params: { slug: 's1', id: 'p1' },
 		locals: { user: null, session: null },
 		url: new URL('http://localhost/x')
 	} as never)) as { cosmetics: unknown };
-	expect(d.cosmetics).toEqual({ title: 'First Blood', badge: null });
+	expect(d.cosmetics).toEqual({ title: 'Champion', badge: null });
 });
-
-const FB = {
-	name: 'First Blood',
-	description: 'Win the first game of a match.',
-	icon: '/achievements/items/first-blood.png',
-	rank: 'bronze' as const
-};
 
 it('standings rows carry the badge, nothing else', () => {
 	inSeason();
-	equip('p1', { title: 'first-blood', badge: 'first-blood' });
+	equip('p1', { title: 'champion', badge: 'first-blood' });
 	const s = db.select().from(seasons).get()!;
 	const rows = groupStandings(s, seasonEntries(s.id))[0].rows;
 	expect(rows.find((r) => r.playerId === 'p1')!.badge).toEqual(FB);
@@ -218,7 +247,7 @@ describe('top cut', () => {
 		const season = db.select().from(seasons).where(eq(seasons.id, id)).get()!;
 		publishCut(season, null, 'p1');
 		earn('p1', ['first-blood']);
-		equip('p1', { title: 'first-blood', badge: 'first-blood' });
+		equip('p1', { badge: 'first-blood' });
 		return season;
 	};
 	const ev = (slug: string) =>
@@ -304,10 +333,10 @@ describe('mastery', () => {
 
 	it('offers the ranked legends in Customize, after the achievements', async () => {
 		jinx(3);
-		earn('p1', ['first-blood']);
+		earn('p1', ['dice-bronze']);
 		const c = (await career('p1', as('p1'))).customize!;
 		expect(c.choices.titles.map((o: { label: string }) => o.label)).toEqual([
-			'First Blood',
+			'Lucky Roller',
 			'Bronze Jinx'
 		]);
 		expect(c.left).toBe(ACHIEVEMENTS.length - 1);

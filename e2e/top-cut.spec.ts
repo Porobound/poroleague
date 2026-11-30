@@ -3,7 +3,8 @@ import { removeSeason, seedAchievements, seedCosmetics, seedFinishedGroups } fro
 import { ORGANIZER, SEASONS, as, player, playerName } from './fixtures.ts';
 
 const slug = SEASONS.topCut;
-// Top cut 1 wears the longest title as their badge: the bracket shows only the badge.
+// Top cut 1 wears Participation Trophy as title ("Good Sport") and badge: the bracket shows only
+// the badge.
 test.beforeAll(() => {
 	seedFinishedGroups('topCut');
 	seedAchievements(player('topCut', 1), ['participation-trophy']);
@@ -98,7 +99,7 @@ test('the bracket shows badges, not titles', async ({ page }) => {
 	const bracket = page.getByRole('region', { name: 'Bracket' });
 	const badge = bracket.getByRole('img', { name: /^Badge: Participation Trophy\./ }).first();
 	await expect(badge).toBeVisible();
-	await expect(bracket.getByText('Participation Trophy', { exact: true })).toHaveCount(0);
+	await expect(bracket.getByText('Good Sport', { exact: true })).toHaveCount(0);
 	// A slot is a link, so its badge is not a button: hovering explains it.
 	await badge.hover();
 	await expect(page.getByText('Finish a season without a win.')).toBeVisible();

@@ -6,10 +6,15 @@ const ranks = { Jinx: 'gold', Ahri: 'challenger', Vi: 'bronze' } as const;
 
 describe('canEquip', () => {
 	it('allows a title or badge only from owned, known achievements', () => {
-		expect(canEquip('title', 'first-blood', owned)).toBe(true);
+		expect(canEquip('title', 'dice-bronze', owned)).toBe(true);
 		expect(canEquip('badge', 'champion', owned)).toBe(true);
 		expect(canEquip('title', 'dynasty', owned)).toBe(false); // not owned
 		expect(canEquip('badge', 'renamed-bronze', owned)).toBe(false); // unknown id
+	});
+
+	it('refuses a title-less achievement as a title, not as a badge', () => {
+		expect(canEquip('title', 'first-blood', owned)).toBe(false);
+		expect(canEquip('badge', 'first-blood', owned)).toBe(true);
 	});
 
 	it('always allows clearing a slot', () => {
@@ -42,6 +47,16 @@ describe('look', () => {
 		});
 	});
 
+	it('shows the title, not the name, and nothing for a title-less achievement', () => {
+		expect(look({ titleAchievement: 'revenge', badgeAchievement: null }).title).toBe(
+			'the Revenger'
+		);
+		expect(look({ titleAchievement: 'first-blood', badgeAchievement: 'first-blood' })).toEqual({
+			title: null,
+			badge: expect.objectContaining({ name: 'First Blood' })
+		});
+	});
+
 	it('reads the columns back as form picks', () => {
 		expect(picks({ ...NOTHING, badgeAchievement: 'first-blood' })).toEqual({
 			title: null,
@@ -51,9 +66,12 @@ describe('look', () => {
 });
 
 describe('choices', () => {
-	it('offers only earned achievements, highest rank first', () => {
+	it('offers only earned achievements, highest rank first; as titles only those that give one', () => {
 		const c = choices(owned);
-		expect(c.titles.map((o) => o.id)).toEqual(['champion', 'dice-bronze', 'first-blood']);
+		expect(c.titles.map((o) => [o.id, o.label])).toEqual([
+			['champion', 'Champion'],
+			['dice-bronze', 'Lucky Roller']
+		]);
 		expect(c.badges.map((o) => o.label)).toEqual(['Champion', 'Lucky', 'First Blood']);
 		expect(c.badges[2].badge).toMatchObject({
 			icon: '/achievements/items/first-blood.png',
@@ -104,12 +122,7 @@ describe('mastery', () => {
 
 	it('offers one entry per ranked legend, after the achievements, highest rank first', () => {
 		const c = choices(new Set(['first-blood']), ranks);
-		expect(c.titles.map((o) => o.label)).toEqual([
-			'First Blood',
-			'Challenger Ahri',
-			'Gold Jinx',
-			'Bronze Vi'
-		]);
+		expect(c.titles.map((o) => o.label)).toEqual(['Challenger Ahri', 'Gold Jinx', 'Bronze Vi']);
 		expect(c.badges.map((o) => o.id)).toEqual([
 			'first-blood',
 			'mastery:ahri',
