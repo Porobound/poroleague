@@ -20,7 +20,9 @@ async function get(url: string, file: string) {
 	writeFileSync(file, Buffer.from(await res.arrayBuffer()));
 }
 
-const { data } = (await (await fetch(`${DDRAGON}/data/en_US/champion.json`)).json()) as {
+const res = await fetch(`${DDRAGON}/data/en_US/champion.json`);
+if (!res.ok) throw new Error(`${res.status} ${res.url}`);
+const { data } = (await res.json()) as {
 	data: Record<string, { id: string; name: string }>;
 };
 const ids = new Map(Object.values(data).map((c) => [c.name, c.id]));

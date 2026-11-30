@@ -18,7 +18,7 @@ describe('definitions', () => {
 		expect(ACHIEVEMENTS).toHaveLength(7 * 3 + 21);
 	});
 
-	it('keys legends for ids and icons', () => {
+	it('keys a legend by its champion, for the portrait file', () => {
 		expect(["K'Sante", 'Jarvan IV', 'Master Yi (PG)', 'Renata Glasc'].map(key)).toEqual([
 			'ksante',
 			'jarvan-iv',
