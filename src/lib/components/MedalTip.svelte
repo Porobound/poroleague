@@ -55,13 +55,20 @@
 			tip.style.top = `${Math.round(above >= 8 ? above : r.bottom + 8)}px`;
 		};
 		place();
+		const close = () => (hover = open = false);
 		const esc = (e: KeyboardEvent) => {
-			if (e.key === 'Escape') hover = open = false;
+			if (e.key === 'Escape' && !e.defaultPrevented) close();
+		};
+		// Safari doesn't focus a button on click or tap, so blur alone can't close a pinned tip.
+		const away = (e: PointerEvent) => {
+			if (!at.contains(e.target as Node)) close();
 		};
 		window.addEventListener('scroll', place, true);
 		window.addEventListener('resize', place);
 		window.addEventListener('keydown', esc);
+		document.addEventListener('pointerdown', away);
 		return () => {
+			document.removeEventListener('pointerdown', away);
 			window.removeEventListener('scroll', place, true);
 			window.removeEventListener('resize', place);
 			window.removeEventListener('keydown', esc);
