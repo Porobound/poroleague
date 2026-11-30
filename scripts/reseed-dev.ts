@@ -3,8 +3,9 @@
 // finished (counts-only results), Autumn in play (per-game results, flags, a drop, an erased player;
 // your rounds 5+ left open, weeks 4–6 unpublished; holidays on four of your opponents: one approved
 // to report early, one approved and already reported, one pending, one revoked), Winter draft. Then
-// it awards achievements: a one-trick, a flex player and a lucky roller reach gold, a newcomer has
-// none. Same run = same data, with Autumn dated from today (always the first day of its week 4).
+// it awards achievements: a flex player and a lucky roller reach gold, a one-trick earns One
+// Trick, a newcomer has none. Same run = same data, with Autumn dated from today (always the first
+// day of its week 4).
 // Posts nothing to Discord.
 // DEV_DISCORD_IDS (comma-separated, in .env) gives the first fake players real Discord ids.
 import Database from 'better-sqlite3';
@@ -107,8 +108,9 @@ db.transaction(() => {
 	});
 	const skill = new Map([ME, ...ids].map((id) => [id, 0.3 + rand() * 0.4]));
 	const main = new Map([ME, ...ids].map((id) => [id, pick(pool)]));
-	// Achievement spread: a one-trick (gold legend track), a flex player (gold Variety), a lucky
-	// roller (gold Dice), a newcomer with nothing, and Spring's perfect group stage.
+	// Achievement spread: a one-trick (One Trick, and the deepest legend mastery), a flex player
+	// (gold Variety), a lucky roller (gold Dice), a newcomer with nothing, and Spring's perfect
+	// group stage.
 	// They never drop, so their seasons all count.
 	const [PERFECT, FLEX, ONE_TRICK, LUCKY] = ids;
 	const NEWCOMER = ids[22];

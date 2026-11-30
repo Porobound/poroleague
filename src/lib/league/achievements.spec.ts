@@ -5,7 +5,6 @@ import {
 	ACHIEVEMENTS,
 	achievementById,
 	champion,
-	emblem,
 	evaluate,
 	key,
 	type History,
@@ -19,7 +18,7 @@ describe('definitions', () => {
 		expect(ACHIEVEMENTS).toHaveLength(7 * 3 + 21);
 	});
 
-	it('keys legends for ids and icons', () => {
+	it('keys a legend by its champion, for the portrait file', () => {
 		expect(["K'Sante", 'Jarvan IV', 'Master Yi (PG)', 'Renata Glasc'].map(key)).toEqual([
 			'ksante',
 			'jarvan-iv',
@@ -27,7 +26,6 @@ describe('definitions', () => {
 			'renata-glasc'
 		]);
 		expect(champion('Master Yi (XP)')).toBe('Master Yi');
-		expect(ACHIEVEMENTS.every((a) => a.legend === null)).toBe(true); // legends are mastery
 	});
 
 	it('names the tiers of Seasons and Comeback on their own', () => {
@@ -398,10 +396,6 @@ describe('seasons, comeback and one-offs', () => {
 
 describe('icons', () => {
 	it('are all in static/', () => {
-		const paths = [
-			...ACHIEVEMENTS.map((a) => a.icon),
-			...(['bronze', 'silver', 'gold'] as const).map(emblem)
-		];
-		expect(paths.filter((p) => !existsSync(`static${p}`))).toEqual([]);
+		expect(ACHIEVEMENTS.map((a) => a.icon).filter((p) => !existsSync(`static${p}`))).toEqual([]);
 	});
 });
