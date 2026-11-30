@@ -1,5 +1,12 @@
 import { eq } from 'drizzle-orm';
-import { canEquip, SLOTS, type Equipped, type Picks, type Slot } from '#lib/league/cosmetics.ts';
+import {
+	canEquip,
+	picks,
+	SLOTS,
+	type Equipped,
+	type Picks,
+	type Slot
+} from '#lib/league/cosmetics.ts';
 import { isMasteryId } from '#lib/league/mastery.ts';
 import { masteryRanks } from '#lib/server/achievements.ts';
 import { db } from '#lib/server/db/index.ts';
@@ -31,11 +38,14 @@ export function withMastery<T extends Equipped & { playerId: string }>(list: T[]
 }
 
 // Saves the slots given, or nothing: returns the first slot the player may not fill, else null.
-// A slot left out stays as it is; null clears it. Mastery is worked out now, so a rank lost since
-// the page loaded is refused. The caller checks who is logged in.
+// A slot left out, or sent as what it already holds, stays as it is without a check (a legend
+// whose rank was lost is kept); null clears it. Anything newly chosen is checked, mastery worked
+// out now. The caller checks who is logged in.
 export function equip(playerId: string, p: Partial<Picks>): Slot | null {
 	const owned = ownedAchievements(playerId);
-	const given = SLOTS.filter((s) => s in p);
+	const now = db.select().from(players).where(eq(players.id, playerId)).get();
+	const held = now ? picks(now) : { title: null, badge: null };
+	const given = SLOTS.filter((s) => s in p && (p[s] ?? null) !== held[s]);
 	const ranks = given.some((s) => isMasteryId(p[s] ?? null)) ? ranksOf(playerId) : {};
 	const bad = given.find((s) => !canEquip(s, p[s] ?? null, owned, ranks));
 	if (bad) return bad;

@@ -22,7 +22,7 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 	// Only the owner gets the Customize panel, over what they earned and the legends they hold a
 	// rank in.
 	const owned = locals.user?.id === params.id ? ownedAchievements(params.id) : null;
-	const c = owned && choices(owned, ranksOf(params.id));
+	const c = owned && choices(owned, ranksOf(params.id), picks(me));
 	return {
 		player: me,
 		cosmetics: look(me),

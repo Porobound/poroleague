@@ -324,6 +324,27 @@ describe('mastery', () => {
 		expect(rows.find((r) => r.playerId === 'p1')!.badge).toEqual(JINX);
 	});
 
+	it('a legend whose rank was lost stays in Customize and survives a save of the other slot', async () => {
+		const ms = jinx(3);
+		earn('p1', ['first-blood']);
+		equip('p1', { title: 'mastery:jinx' });
+		db.update(matches).set({ p1Legend: 'Vi' }).where(eq(matches.id, ms[0].id)).run();
+		const c = (await career('p1', as('p1'))).customize!;
+		expect(c.equipped.title).toBe('mastery:jinx');
+		expect(c.choices.titles.find((o: { id: string }) => o.id === 'mastery:jinx')).toEqual({
+			id: 'mastery:jinx',
+			label: 'Jinx · no rank now'
+		});
+		expect(
+			await customize('p1', as('p1'), { title: 'mastery:jinx', badge: 'first-blood' })
+		).toMatchObject({ message: expect.any(String) });
+		expect(slots('p1')).toEqual(['mastery:jinx', 'first-blood']);
+		// Newly choosing it is still checked.
+		expect(await customize('p1', as('p1'), { title: '', badge: 'mastery:jinx' })).toMatchObject({
+			status: 400
+		});
+	});
+
 	it('shows nothing once the rank is lost, keeps the slot, and moves up with the rank', () => {
 		const ms = jinx(3);
 		equip('p1', { title: 'mastery:jinx', badge: 'mastery:jinx' });

@@ -28,7 +28,9 @@
 	let badge = $derived(equipped.badge ?? '');
 	const choice = (o: Option): Choice => ({ value: o.id, label: o.label, badge: o.badge });
 	const flair = $derived(choices.badges.find((o) => o.id === badge)?.badge ?? null);
-	const text = $derived(choices.titles.find((o) => o.id === title)?.label ?? null);
+	// A kept legend without a rank (no badge) shows nothing, as on the profile.
+	const worn = $derived(choices.titles.find((o) => o.id === title));
+	const text = $derived(worn?.badge ? worn.label : null);
 	const empty = $derived(!choices.badges.length);
 </script>
 

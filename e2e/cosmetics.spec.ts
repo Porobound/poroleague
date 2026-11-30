@@ -6,8 +6,9 @@ const slug = SEASONS.cosmetics;
 const me = player('cosmetics', 1);
 const name = playerName('cosmetics', 1);
 
+let ids: number[] = [];
 test.beforeAll(() => {
-	const ids = seedSeason('cosmetics', { publishedRound: 3 });
+	ids = seedSeason('cosmetics', { publishedRound: 3 });
 	seedAchievements(me, ['first-blood', 'dice-bronze']);
 	// Three matches as Jinx: bronze mastery. Match ids are in schedule order; 0, 2, 4 are player 1's.
 	for (const i of [0, 2, 4]) seedResult(ids[i], 2, 0, { legends: ['Jinx', 'Ahri'] });
@@ -200,4 +201,24 @@ test("a legend's mastery is worn as title and badge, on the career page and the 
 	await expect(
 		page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: label })
 	).toBeVisible();
+});
+
+test('a legend whose rank was lost stays equipped when the other slot is saved', async ({
+	browser
+}) => {
+	const page = await browser.newPage(as(me)); // the test above left Jinx on both slots
+	seedResult(ids[0], 2, 0, { legends: ['Vi', 'Ahri'] }); // a corrected result: two Jinx matches
+	await page.goto(`/players/${me}?customize`);
+	const form = page.getByRole('form', { name: 'Customize your profile' });
+	await expect(form.getByRole('button', { name: /^Title Jinx · no rank now/ })).toBeVisible();
+	await form.getByRole('button', { name: /^Badge / }).click();
+	await form.getByRole('option', { name: 'First Blood', exact: true }).click();
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByRole('status').first()).toContainText('Profile updated');
+	const head = page.getByRole('region', { name });
+	await expect(head.getByText(/^Bronze Jinx · /)).toHaveCount(0); // no rank, no title shown
+
+	seedResult(ids[0], 2, 0, { legends: ['Jinx', 'Ahri'] }); // the rank is back, and so is the title
+	await page.goto(`/players/${me}`);
+	await expect(head.getByText(/^Bronze Jinx · /)).toBeVisible();
 });

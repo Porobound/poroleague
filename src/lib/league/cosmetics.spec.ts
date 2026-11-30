@@ -96,6 +96,12 @@ describe('mastery', () => {
 		expect(look({ ...e, mastery: { Jinx: 'bronze' } }).title).toBe('Bronze Jinx');
 	});
 
+	it('keeps a worn legend without a rank in its slot, last, with no badge', () => {
+		const c = choices(new Set(), ranks, { title: 'mastery:zed', badge: 'mastery:jinx' });
+		expect(c.titles.at(-1)).toEqual({ id: 'mastery:zed', label: 'Zed · no rank now' });
+		expect(c.badges.map((o) => o.id)).toEqual(['mastery:ahri', 'mastery:jinx', 'mastery:vi']);
+	});
+
 	it('offers one entry per ranked legend, after the achievements, highest rank first', () => {
 		const c = choices(new Set(['first-blood']), ranks);
 		expect(c.titles.map((o) => o.label)).toEqual([

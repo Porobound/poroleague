@@ -86,12 +86,18 @@ export function look(e: Equipped): Look {
 	return { title: t && titleText(t), badge: b && badgeOf(b) };
 }
 
-export type Option = { id: string; label: string; badge: Badge };
+// No badge: a worn legend the player has lost the rank in, kept so a save leaves it as it is.
+export type Option = { id: string; label: string; badge?: Badge };
 export type Choices = { titles: Option[]; badges: Option[] };
 
 // The Customize pickers: only what the player earned, highest rank first as on the career page,
-// list order within a rank; then one entry per ranked legend, highest rank first.
-export function choices(owned: ReadonlySet<string>, ranks: Ranks = {}): Choices {
+// list order within a rank; then one entry per ranked legend, highest rank first; then a worn
+// legend without a rank, last in its slot.
+export function choices(
+	owned: ReadonlySet<string>,
+	ranks: Ranks = {},
+	worn: Picks = { title: null, badge: null }
+): Choices {
 	const legends = LEGENDS.flatMap((legend) => {
 		const rank = ranks[legend];
 		return rank ? [{ kind: 'mastery' as const, legend, rank }] : [];
@@ -107,8 +113,12 @@ export function choices(owned: ReadonlySet<string>, ranks: Ranks = {}): Choices 
 		label,
 		badge: badgeOf(it)
 	});
+	const kept = (id: string | null): Option[] => {
+		const legend = id ? legendById.get(id) : undefined;
+		return legend && !ranks[legend] ? [{ id: id!, label: `${legend} · no rank now` }] : [];
+	};
 	return {
-		titles: mine.map((m) => opt(m, titleText(m[1]))),
-		badges: mine.map((m) => opt(m, badgeOf(m[1]).name))
+		titles: [...mine.map((m) => opt(m, titleText(m[1]))), ...kept(worn.title)],
+		badges: [...mine.map((m) => opt(m, badgeOf(m[1]).name)), ...kept(worn.badge)]
 	};
 }
