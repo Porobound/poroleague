@@ -48,7 +48,8 @@
 			games: k === 'p1' ? r.p1Games : r.p2Games,
 			former: player(k).former,
 			href: player(k).former ? null : `/seasons/${data.season.slug}/players/${player(k).id}`,
-			tag: data.tags[k]
+			tag: data.tags[k],
+			title: data.titles[k]
 		});
 		const diceSide = r.diceWinnerId === m.p1Id ? 'p1' : 'p2';
 		return {

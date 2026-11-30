@@ -16,6 +16,7 @@
 		cell = false,
 		class: extra = undefined,
 		tag = null,
+		title = null,
 		badge = null,
 		children
 	}: {
@@ -28,16 +29,24 @@
 		class?: ClassValue;
 		// A name tag after the name, e.g. "On holiday".
 		tag?: string | null;
+		// An equipped title, as a second line under the name: standings and the Customize preview.
+		title?: string | null;
 		// An equipped badge (#143): standings, the bracket and profile headers only.
 		badge?: Badge | null;
 		children?: Snippet;
 	} = $props();
 	const link = $derived(former ? null : href);
+	const worn = $derived(former ? null : title);
 </script>
 
 {#snippet who()}
-	<Avatar {name} src={avatar} {size} {former} /><span
-		class={[cell ? 'pb-player-name' : 'pb-pname-text', cell && former && 'pb-former']}>{name}</span
+	<Avatar {name} src={avatar} {size} {former} />{#if worn}<span class="pb-pname-stack"
+			>{@render text()}<span class="pb-ptitle" aria-hidden="true">{worn}</span></span
+		>{:else}{@render text()}{/if}
+{/snippet}
+{#snippet text()}
+	<span class={[cell ? 'pb-player-name' : 'pb-pname-text', cell && former && 'pb-former']}
+		>{name}{#if worn}<span class="pb-ptitle-sr">, {worn}</span>{/if}</span
 	>
 {/snippet}
 

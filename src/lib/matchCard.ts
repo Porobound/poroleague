@@ -5,7 +5,7 @@ import { isPublished, replaysPublic } from '#lib/league/publish.ts';
 import { currentWeek, reportingClosed, weekOf } from '#lib/league/time.ts';
 import { matchName, shortMatchName } from '#lib/league/bracket.ts';
 import { groupName } from '#lib/season.ts';
-import type { Badge } from '#lib/league/cosmetics.ts';
+import { look, type Badge, type Equipped } from '#lib/league/cosmetics.ts';
 
 export type CardMatch = {
 	id: number;
@@ -69,6 +69,8 @@ export function cardContext(
 		// where early matches show: the player and match pages.
 		away: new Map() as WeekMap,
 		revoked: new Map() as WeekMap,
+		// Player id → equipped title, on the pages that show titles in match rows (titlesOf).
+		titles: new Map() as Map<string, string>,
 		viewerId,
 		now,
 		cutRounds,
@@ -125,6 +127,7 @@ export function matchCard(m: CardMatch, c: CardContext) {
 		games,
 		href: person(id)?.former ? null : `/seasons/${c.season.slug}/players/${id}`,
 		tag: holidayTag(id),
+		title: person(id)?.former ? null : (c.titles.get(id) ?? null),
 		badge: null as Badge | null // set by withBadges
 	});
 	const mode = matchMode(m, {
@@ -178,6 +181,16 @@ export function matchCard(m: CardMatch, c: CardContext) {
 	};
 }
 export type Card = ReturnType<typeof matchCard>;
+
+// The titles worn by a season's players, for cardContext's `titles`. Mastery titles need the list
+// read with `seasonEntries(id, { cosmetics: true })`.
+export const titlesOf = (people: (Equipped & { playerId: string; former: boolean })[]) =>
+	new Map(
+		people.flatMap((p) => {
+			const t = p.former ? null : look(p).title;
+			return t ? [[p.playerId, t] as const] : [];
+		})
+	);
 
 // Top cut only: every other card and row keeps plain names.
 export function withBadges(

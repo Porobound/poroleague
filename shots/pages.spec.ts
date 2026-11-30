@@ -94,11 +94,12 @@ test('signup', async ({ browser }) => {
 test('top cut setup', async ({ browser }) => {
 	removeSeason('shotsSignup');
 	seedFinishedGroups('shotsCut', 2, [day(-30), day(-2)]);
-	// Two of the four in the cut wear a badge, so the bracket and its phone rows show them.
+	// Two of the four in the cut wear a badge, so the bracket and its phone rows show them; one also
+	// a title, which the phone rows show under the name.
 	seedAchievements(player('shotsCut', 1), ['champion']);
 	seedCosmetics(player('shotsCut', 1), { badge: 'champion' });
 	seedAchievements(player('shotsCut', 4), ['dice-silver']);
-	seedCosmetics(player('shotsCut', 4), { badge: 'dice-silver' });
+	seedCosmetics(player('shotsCut', 4), { title: 'dice-silver', badge: 'dice-silver' });
 	freezeTimes(NOW);
 	const s = `/seasons/${SEASONS.shotsCut}`;
 	await shot(browser, 'visitor-topcut-groups-done', s);

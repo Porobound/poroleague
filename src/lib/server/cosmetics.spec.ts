@@ -6,9 +6,11 @@ import {
 	load as careerPage
 } from '../../routes/players/[id]/+page.server.ts';
 import { load as schedulePage } from '../../routes/seasons/[slug]/schedule/+page.server.ts';
+import { load as matchPage } from '../../routes/seasons/[slug]/matches/[id]/+page.server.ts';
 import { load as topCutPage } from '../../routes/seasons/[slug]/top-cut/+page.server.ts';
 import { load as seasonPlayerPage } from '../../routes/seasons/[slug]/players/[id]/+page.server.ts';
 import { ACHIEVEMENTS } from '#lib/league/achievements.ts';
+import type { Card } from '#lib/matchCard.ts';
 import { db } from '#lib/server/db/index.ts';
 import { matches, playerAchievements, players, seasons } from '#lib/server/db/schema.ts';
 import { groupStandings, seasonEntries } from '#lib/server/seasons.ts';
@@ -120,7 +122,10 @@ describe('career page', () => {
 				title: 'champion',
 				badge: 'first-blood'
 			})
-		).toEqual({ message: 'Profile updated. Your badge shows in standings and the bracket.' });
+		).toEqual({
+			message:
+				'Profile updated. Your title shows in standings and match rows, your badge in standings and the bracket.'
+		});
 		const d = await career('p1', null);
 		expect(d.cosmetics).toEqual({
 			title: 'Champion',
@@ -209,13 +214,13 @@ it('the season player page shows the same look', async () => {
 	expect(d.cosmetics).toEqual({ title: 'Champion', badge: null });
 });
 
-it('standings rows carry the badge, nothing else', () => {
+it('standings rows carry the title and badge', () => {
 	inSeason();
 	equip('p1', { title: 'champion', badge: 'first-blood' });
 	const s = db.select().from(seasons).get()!;
 	const rows = groupStandings(s, seasonEntries(s.id))[0].rows;
-	expect(rows.find((r) => r.playerId === 'p1')!.badge).toEqual(FB);
-	expect(rows.find((r) => r.playerId === 'p2')!.badge).toBeNull();
+	expect(rows.find((r) => r.playerId === 'p1')).toMatchObject({ title: 'Champion', badge: FB });
+	expect(rows.find((r) => r.playerId === 'p2')).toMatchObject({ title: null, badge: null });
 });
 
 describe('top cut', () => {
@@ -272,7 +277,7 @@ describe('top cut', () => {
 		expect(slot.card!.props.sides[0].badge).toEqual(FB);
 	});
 
-	it('other cards stay plain', async () => {
+	it('other cards show no badge', async () => {
 		cut();
 		const d = (await schedulePage(ev('s1'))) as unknown;
 		expect(JSON.stringify(d)).not.toContain('first-blood.png');
@@ -315,7 +320,8 @@ describe('mastery', () => {
 			expect(await pick(bad)).toMatchObject({ status: 400 });
 		expect(slots('p1')).toEqual([null, null]);
 		expect(await pick('mastery:jinx')).toEqual({
-			message: 'Profile updated. Your badge shows in standings and the bracket.'
+			message:
+				'Profile updated. Your title shows in standings and match rows, your badge in standings and the bracket.'
 		});
 		expect(slots('p1')).toEqual(['mastery:jinx', 'mastery:jinx']);
 		expect((await career('p1', null)).cosmetics).toEqual({ title: 'Bronze Jinx', badge: JINX });
@@ -352,6 +358,27 @@ describe('mastery', () => {
 		expect(list.filter((e) => e.mastery).map((e) => e.playerId)).toEqual(['p1']);
 		const rows = groupStandings(s, list)[0].rows;
 		expect(rows.find((r) => r.playerId === 'p1')!.badge).toEqual(JINX);
+	});
+
+	it('match rows and the match page show worn titles, a legend from the batched read', async () => {
+		const [m] = jinx(3);
+		earn('p2', ['dice-bronze']);
+		equip('p1', { title: 'mastery:jinx' });
+		equip('p2', { title: 'dice-bronze' });
+		const ev = (params: Record<string, string>) =>
+			({
+				params,
+				locals: { user: null, session: null },
+				url: new URL('http://localhost/x')
+			}) as never;
+		const titles = (c: Card | undefined) => c?.props.sides.map((s) => s.title);
+		const want = ['Bronze Jinx', 'Lucky Roller'];
+		const sched = (await schedulePage(ev({ slug: 's1' }))) as { sections: { cards: Card[] }[] };
+		expect(titles(sched.sections.flatMap((s) => s.cards).find((c) => c.id === m.id))).toEqual(want);
+		const mine = (await seasonPlayerPage(ev({ slug: 's1', id: 'p2' }))) as { matches: Card[] };
+		expect(titles(mine.matches.find((c) => c.id === m.id))).toEqual(want);
+		const page = (await matchPage(ev({ slug: 's1', id: String(m.id) }))) as { titles: unknown };
+		expect(page.titles).toEqual({ p1: 'Bronze Jinx', p2: 'Lucky Roller' });
 	});
 
 	it('a legend whose rank was lost stays in Customize and survives a save of the other slot', async () => {

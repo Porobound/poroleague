@@ -67,6 +67,7 @@ describe('vsRow', () => {
 					former: false,
 					legend: 'Jinx',
 					tag: null,
+					title: null,
 					badge: null,
 					you: false,
 					dice: false,
@@ -78,6 +79,7 @@ describe('vsRow', () => {
 					former: false,
 					legend: 'Viktor',
 					tag: null,
+					title: null,
 					badge: null,
 					you: true,
 					dice: true,
@@ -160,6 +162,13 @@ describe('vsRow', () => {
 		expect(marks({ round: 5, ...both })).toEqual([early, early]);
 	});
 
+	it("each side carries its player's title, and so does the opponent from either side", () => {
+		const c = { ...ctx(), titles: new Map([['p2', 'Lucky Roller']]) };
+		expect(vsRow(card({}, c)).sides.map((s) => s.title)).toEqual([null, 'Lucky Roller']);
+		expect(povRow(card({}, c), 'p1').opponent.title).toBe('Lucky Roller');
+		expect(povRow(card({}, c), 'p2').opponent.title).toBeNull();
+	});
+
 	it('walkover: mid "W/O", note "<name> advances"', () => {
 		const c = cardContext({ ...season, status: 'topcut' }, people, 'p1', NOW, 3);
 		const r = vsRow(card({ ...playoff, walkoverId: 'p2' }, c));
@@ -176,7 +185,14 @@ describe('povRow', () => {
 			href: '/seasons/s1/matches/7',
 			void: false,
 			round: 5,
-			opponent: { name: 'Player 2', avatar: null, former: false, legend: 'Viktor', tag: null },
+			opponent: {
+				name: 'Player 2',
+				avatar: null,
+				former: false,
+				legend: 'Viktor',
+				tag: null,
+				title: null
+			},
 			legend: 'Jinx',
 			dice: false,
 			overdue: false,

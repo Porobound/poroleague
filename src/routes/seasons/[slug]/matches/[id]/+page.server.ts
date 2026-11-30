@@ -17,7 +17,7 @@ import {
 	resultOf,
 	saveReport
 } from '#lib/server/matches.ts';
-import { cardContext, earlyNote, liveState, matchCard } from '#lib/matchCard.ts';
+import { cardContext, earlyNote, liveState, matchCard, titlesOf } from '#lib/matchCard.ts';
 import { MAX_REPLAY_BYTES, TOO_BIG } from '#lib/replay.ts';
 import {
 	canSeeReplays,
@@ -85,10 +85,12 @@ export const load: PageServerLoad = async (event) => {
 	const viewer = event.locals.user?.id ?? null;
 	const playing = viewer === p1.id || viewer === p2.id;
 	const { away, revoked } = seasonUnlocks(season);
+	const list = seasonEntries(season.id, { cosmetics: true });
 	const card = matchCard(match, {
-		...cardContext(season, seasonEntries(season.id), viewer, new Date(), cutRounds(season.id)),
+		...cardContext(season, list, viewer, new Date(), cutRounds(season.id)),
 		away,
-		revoked
+		revoked,
+		titles: titlesOf(list)
 	});
 	return {
 		season,
@@ -99,6 +101,8 @@ export const load: PageServerLoad = async (event) => {
 		head: card.props.head,
 		// On holiday name tags, p1 then p2.
 		tags: { p1: card.props.sides[0].tag, p2: card.props.sides[1].tag },
+		// Equipped titles, p1 then p2.
+		titles: { p1: card.props.sides[0].title, p2: card.props.sides[1].title },
 		// A played early match says so, next to whatever the card's own note says.
 		earlyNote:
 			found.hidden && match.reportedBy
