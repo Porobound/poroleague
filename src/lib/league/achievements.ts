@@ -46,8 +46,8 @@ export type HistorySeason = {
 	championAt: Date | null; // the player won the final (audit `champion`)
 	finalAt: Date | null; // the player was in the final of a finished top cut
 	// Where the player ended in their group, once it is finalized; null if dropped or not in one.
-	// `bubble`: who ended one place below the line of the published bracket; null before it.
-	group: { place: number; of: number; first: string; bubble: string | null } | null;
+	// `bubble`: they ended one place below the line of the published bracket (cutLine, bracket.ts).
+	group: { place: number; of: number; first: string; bubble: boolean } | null;
 };
 export type History = { playerId: string; matches: HistoryMatch[]; seasons: HistorySeason[] };
 
@@ -405,7 +405,7 @@ const DEFS: Def[] = [
 		'Bubble',
 		'wood',
 		'Finish one place below the top-cut line.',
-		season((s, _, h) => s.group?.bubble === h.playerId)
+		season((s) => !!s.group?.bubble)
 	),
 	glyph(
 		'participation-trophy',

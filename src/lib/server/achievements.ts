@@ -7,7 +7,7 @@ import { standings } from '#lib/league/standings.ts';
 import { leagueDate } from '#lib/league/time.ts';
 import * as schema from '#lib/server/db/schema.ts';
 
-const { audit, entries, former, matches, playerAchievements, players, seasons } = schema;
+const { audit, entries, matches, playerAchievements, players, seasons } = schema;
 
 // Takes the db instead of importing it, so the node dev scripts (no $app/env) can run it too.
 export type Db = BetterSQLite3Database<typeof schema>;
@@ -48,21 +48,14 @@ export function playerHistory(db: Db, playerId: string): History {
 	const at = (seasonId: number, action: string, ok = (_after: unknown) => true) =>
 		events.find((e) => e.seasonId === seasonId && e.action === action && ok(e.after))?.at ?? null;
 	// The player's final place in their group: the standings as they stand once it is finalized,
-	// unplayed matches counted as the double losses they became. The bubble is one place below the
-	// line of the published bracket: the first player after the group's qualifiers, skipping
-	// dropped and erased players as the cut does. No bracket, no line.
+	// unplayed matches counted as the double losses they became. Bubble reads the bubbles the
+	// bracket's publish fixed (audit `topcut`), so a later erasure can't move it; a bracket
+	// published before they were stored names none.
 	const group = (s: (typeof mine)[number]) => {
 		if (s.group === null || !at(s.id, 'finalize')) return null;
 		const list = db
-			.select({
-				playerId: entries.playerId,
-				dropped: entries.dropped,
-				tiebreak: entries.tiebreak,
-				slot: entries.slot,
-				former: former()
-			})
+			.select({ playerId: entries.playerId, dropped: entries.dropped, tiebreak: entries.tiebreak })
 			.from(entries)
-			.innerJoin(players, eq(entries.playerId, players.id))
 			.where(and(eq(entries.seasonId, s.id), eq(entries.group, s.group)))
 			.all();
 		const results = db
@@ -79,13 +72,8 @@ export function playerHistory(db: Db, playerId: string): History {
 			.all();
 		const rows = standings(list, results, true);
 		const place = rows.findIndex((r) => r.playerId === playerId) + 1;
-		const by = new Map(list.map((e) => [e.playerId, e]));
-		const bubble = list.some((e) => e.slot !== null)
-			? (rows.find((r) => {
-					const e = by.get(r.playerId)!;
-					return !e.dropped && !e.former && e.slot === null;
-				})?.playerId ?? null)
-			: null;
+		const cut = events.find((e) => e.seasonId === s.id && e.action === 'topcut');
+		const bubble = !!(cut?.after as { bubbles?: string[] } | null)?.bubbles?.includes(playerId);
 		return place ? { place, of: rows.length, first: rows[0].playerId, bubble } : null;
 	};
 	// In the final of a finished top cut: the playoff match of the last round.
