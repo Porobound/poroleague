@@ -6,8 +6,10 @@ import {
 	awardAchievements,
 	backfillAchievements,
 	careerAchievements,
+	masteryRanks,
 	showcase
 } from '#lib/server/achievements.ts';
+import { ACHIEVEMENTS } from '#lib/league/achievements.ts';
 import { flagMatch, keepResult, organizerEdit, saveReport } from '#lib/server/matches.ts';
 import { cancelDrop, dropPlayer, finalizeSeason, publishWeek } from '#lib/server/seasons.ts';
 import type { Report } from '#lib/league/report.ts';
@@ -388,5 +390,44 @@ describe('careerAchievements', () => {
 		expect(champion()).toMatchObject({ key: 'champion', earned: '2026-01-03', season: null });
 		// A draft season's matches don't count, so the rank goes with its link.
 		expect(ahri()).toMatchObject({ rank: null, season: null });
+	});
+});
+
+describe('masteryRanks', () => {
+	it('gives every player the ranks their career page shows', () => {
+		seedPlayers(3);
+		const a = seedSeason({ slug: 'a', status: 'play', publishedRound: 1 });
+		seedEntries(a.id, ['p1', 'p2', 'p3'], 1);
+		const gone = seedSeason({ slug: 'gone', status: 'play', publishedRound: 9 });
+		seedEntries(gone.id, ['p1', 'p2'], 1);
+		db.update(seasons).set({ deletedAt: new Date() }).where(eq(seasons.id, gone.id)).run();
+		const play = (seasonId: number, round: number, p1Id: string, p2Id: string, p1Legend: string) =>
+			seedMatch({
+				seasonId,
+				group: 1,
+				round,
+				p1Id,
+				p2Id,
+				p1Games: 2,
+				p2Games: 1,
+				p1Legend,
+				p2Legend: 'Vi',
+				reportedBy: p1Id,
+				reportedAt: D(round)
+			});
+		for (let i = 0; i < 7; i++) play(a.id, 1, 'p1', 'p2', 'Jinx'); // p1 silver Jinx, p2 silver Vi
+		for (let i = 0; i < 3; i++) play(a.id, 2, 'p1', 'p3', 'Ahri'); // unpublished round
+		for (let i = 0; i < 5; i++) play(gone.id, 1, 'p2', 'p1', 'Ahri'); // deleted season
+		play(a.id, 1, 'p3', 'p2', 'Ekko');
+		const batch = masteryRanks(db, ['p1', 'p2', 'p3']);
+		for (const id of ['p1', 'p2', 'p3']) {
+			const career = careerAchievements(db, id).legends.filter((m) => m.rank);
+			expect(batch.get(id)).toEqual(Object.fromEntries(career.map((m) => [m.legend, m.rank])));
+		}
+		expect(batch.get('p1')).toEqual({ Jinx: 'silver' });
+	});
+
+	it('never shares an id with an achievement', () => {
+		expect(ACHIEVEMENTS.filter((a) => a.id.startsWith('mastery:'))).toEqual([]);
 	});
 });
