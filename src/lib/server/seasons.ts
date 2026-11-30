@@ -28,6 +28,7 @@ import {
 } from '#lib/league/time.ts';
 import { seasonFields, seasonPhases, type SeasonFields, type SeasonStatus } from '#lib/season.ts';
 import { awardSeason } from '#lib/server/achievements.ts';
+import { withMastery } from '#lib/server/cosmetics.ts';
 import { db } from '#lib/server/db/index.ts';
 import { setPlayerRoles, type RoleChange } from '#lib/server/discord.ts';
 import { audit, entries, former, matches, players, seasons } from '#lib/server/db/schema.ts';
@@ -148,8 +149,10 @@ export function setStatus(id: number, status: SeasonStatus) {
 	db.update(seasons).set({ status }).where(eq(seasons.id, id)).run();
 }
 
+// With the mastery ranks of the players who wear a legend (withMastery), so every page and the API
+// can draw cosmetics from the list.
 export function seasonEntries(seasonId: number) {
-	return db
+	const list = db
 		.select({
 			playerId: players.id,
 			displayName: players.displayName,
@@ -166,6 +169,7 @@ export function seasonEntries(seasonId: number) {
 		.where(eq(entries.seasonId, seasonId))
 		.orderBy(asc(players.displayName))
 		.all();
+	return withMastery(list);
 }
 
 export type SeasonEntry = ReturnType<typeof seasonEntries>[number];

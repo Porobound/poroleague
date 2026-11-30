@@ -1,5 +1,7 @@
 import { eq } from 'drizzle-orm';
-import { canEquip, SLOTS, type Picks, type Slot } from '#lib/league/cosmetics.ts';
+import { canEquip, SLOTS, type Equipped, type Picks, type Slot } from '#lib/league/cosmetics.ts';
+import { isMasteryId } from '#lib/league/mastery.ts';
+import { masteryRanks } from '#lib/server/achievements.ts';
 import { db } from '#lib/server/db/index.ts';
 import { playerAchievements, players } from '#lib/server/db/schema.ts';
 
@@ -13,12 +15,29 @@ export const ownedAchievements = (playerId: string) =>
 			.map((r) => r.id)
 	);
 
+export const ranksOf = (playerId: string) => masteryRanks(db, [playerId]).get(playerId)!;
+
+// Adds the mastery ranks that look() needs, in one batched read for the players who wear a legend;
+// the rest read nothing.
+export function withMastery<T extends Equipped & { playerId: string }>(list: T[]) {
+	const wear = list.filter(
+		(e) => isMasteryId(e.titleAchievement) || isMasteryId(e.badgeAchievement)
+	);
+	const r = masteryRanks(
+		db,
+		wear.map((e) => e.playerId)
+	);
+	return list.map((e) => ({ ...e, mastery: r.get(e.playerId) }));
+}
+
 // Saves the slots given, or nothing: returns the first slot the player may not fill, else null.
-// A slot left out stays as it is; null clears it. The caller checks who is logged in.
+// A slot left out stays as it is; null clears it. Mastery is worked out now, so a rank lost since
+// the page loaded is refused. The caller checks who is logged in.
 export function equip(playerId: string, p: Partial<Picks>): Slot | null {
 	const owned = ownedAchievements(playerId);
 	const given = SLOTS.filter((s) => s in p);
-	const bad = given.find((s) => !canEquip(s, p[s] ?? null, owned));
+	const ranks = given.some((s) => isMasteryId(p[s] ?? null)) ? ranksOf(playerId) : {};
+	const bad = given.find((s) => !canEquip(s, p[s] ?? null, owned, ranks));
 	if (bad) return bad;
 	if (!given.length) return null;
 	db.update(players)

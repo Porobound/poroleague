@@ -10,7 +10,7 @@ import { load as topCutPage } from '../../routes/seasons/[slug]/top-cut/+page.se
 import { load as seasonPlayerPage } from '../../routes/seasons/[slug]/players/[id]/+page.server.ts';
 import { ACHIEVEMENTS } from '#lib/league/achievements.ts';
 import { db } from '#lib/server/db/index.ts';
-import { playerAchievements, players, seasons } from '#lib/server/db/schema.ts';
+import { matches, playerAchievements, players, seasons } from '#lib/server/db/schema.ts';
 import { groupStandings, seasonEntries } from '#lib/server/seasons.ts';
 import { publishCut } from '#lib/server/topCut.ts';
 import { equip, ownedAchievements } from '#lib/server/cosmetics.ts';
@@ -247,6 +247,96 @@ describe('top cut', () => {
 		cut();
 		const d = (await schedulePage(ev('s1'))) as unknown;
 		expect(JSON.stringify(d)).not.toContain('first-blood.png');
+	});
+});
+
+describe('mastery', () => {
+	// p1 plays Jinx in `n` counted matches against p2, in a season where all rounds are public.
+	const jinx = (n: number) => {
+		seedPlayers(3);
+		const id = seedSeason({ status: 'play', publishedRound: 9 }).id;
+		seedEntries(id, ['p1', 'p2', 'p3'], 1);
+		return Array.from({ length: n }, (_, i) =>
+			seedMatch({
+				seasonId: id,
+				group: 1,
+				round: 1,
+				p1Id: 'p1',
+				p2Id: 'p2',
+				p1Games: 2,
+				p2Games: 0,
+				p1Legend: 'Jinx',
+				p2Legend: 'Ahri',
+				reportedBy: 'p1',
+				reportedAt: new Date(Date.UTC(2026, 0, i + 1))
+			})
+		);
+	};
+	const JINX = {
+		name: 'Jinx · Bronze',
+		description: 'Bronze mastery: 3 or more matches as Jinx.',
+		icon: '/achievements/champions/jinx.png',
+		rank: 'bronze'
+	};
+
+	it('equips a ranked legend, and refuses an unranked or unknown one', async () => {
+		jinx(3);
+		const pick = (title: string) => customize('p1', as('p1'), { title, badge: 'mastery:jinx' });
+		for (const bad of ['mastery:ahri', 'mastery:nobody'])
+			expect(await pick(bad)).toMatchObject({ status: 400 });
+		expect(slots('p1')).toEqual([null, null]);
+		expect(await pick('mastery:jinx')).toEqual({
+			message: 'Profile updated. Your badge shows in standings and the bracket.'
+		});
+		expect(slots('p1')).toEqual(['mastery:jinx', 'mastery:jinx']);
+		expect((await career('p1', null)).cosmetics).toEqual({ title: 'Bronze Jinx', badge: JINX });
+	});
+
+	it("is refused on someone else's page, and for a rank only another player holds", async () => {
+		jinx(3);
+		const other = (await customize('p1', as('p2'), { title: 'mastery:jinx', badge: '' })) as {
+			status: number;
+		};
+		expect(other.status).toBe(403);
+		expect(equip('p2', { title: 'mastery:jinx', badge: null })).toBe('title'); // p1's Jinx, not p2's
+		expect(slots('p2')).toEqual([null, null]);
+	});
+
+	it('offers the ranked legends in Customize, after the achievements', async () => {
+		jinx(3);
+		earn('p1', ['first-blood']);
+		const c = (await career('p1', as('p1'))).customize!;
+		expect(c.choices.titles.map((o: { label: string }) => o.label)).toEqual([
+			'First Blood',
+			'Bronze Jinx'
+		]);
+		expect(c.left).toBe(ACHIEVEMENTS.length - 1);
+	});
+
+	it('standings read mastery only for the players who wear a legend', () => {
+		jinx(3);
+		equip('p1', { title: null, badge: 'mastery:jinx' });
+		const s = db.select().from(seasons).get()!;
+		const list = seasonEntries(s.id);
+		expect(list.find((e) => e.playerId === 'p1')!.mastery).toEqual({ Jinx: 'bronze' });
+		expect(list.filter((e) => e.mastery).map((e) => e.playerId)).toEqual(['p1']);
+		const rows = groupStandings(s, list)[0].rows;
+		expect(rows.find((r) => r.playerId === 'p1')!.badge).toEqual(JINX);
+	});
+
+	it('shows nothing once the rank is lost, keeps the slot, and moves up with the rank', () => {
+		const ms = jinx(3);
+		equip('p1', { title: 'mastery:jinx', badge: 'mastery:jinx' });
+		const s = db.select().from(seasons).get()!;
+		const badge = () =>
+			groupStandings(s, seasonEntries(s.id))[0].rows.find((r) => r.playerId === 'p1')!.badge;
+		db.update(matches).set({ p1Legend: 'Vi' }).where(eq(matches.id, ms[0].id)).run();
+		expect(badge()).toBeNull();
+		expect(slots('p1')).toEqual(['mastery:jinx', 'mastery:jinx']);
+		db.update(matches).set({ p1Legend: 'Jinx' }).where(eq(matches.id, ms[0].id)).run();
+		for (let i = 0; i < 4; i++)
+			seedMatch({ ...ms[0], id: undefined, reportedAt: new Date(Date.UTC(2026, 1, i + 1)) });
+		expect(badge()).toMatchObject({ name: 'Jinx · Silver', rank: 'silver' });
 	});
 });
 

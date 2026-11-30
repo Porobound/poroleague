@@ -39,7 +39,7 @@
 			<h2 id="cz-h">Customize your profile</h2>
 			<p class="muted small">
 				{empty
-					? 'Nothing earned yet. Titles and badges unlock with the achievements below.'
+					? 'Nothing earned yet. Titles and badges unlock with achievements and legend mastery below.'
 					: `Only what you’ve earned shows here. ${left} more to earn below.`}
 			</p>
 		</div>
