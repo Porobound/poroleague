@@ -1,5 +1,13 @@
 export const MAX_CUT = 32;
 
+// A group's side of the top-cut line, from its final standings best first: the top `per` make the
+// cut, dropped and erased players (`out`) skipped so the next one moves up; the bubble is the one
+// after them. No cut, no bubble.
+export function cutLine<T extends { playerId: string }>(rows: T[], out: Set<string>, per: number) {
+	const left = rows.filter((r) => !out.has(r.playerId));
+	return { qualifiers: left.slice(0, per), bubble: per > 0 ? (left[per]?.playerId ?? null) : null };
+}
+
 export const bracketSize = (n: number) => 2 ** Math.ceil(Math.log2(Math.max(2, n)));
 
 // Standard order: first-round pair i holds order[2i] and order[2i + 1]. 1 meets the last seed, and
