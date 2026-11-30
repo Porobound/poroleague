@@ -232,6 +232,7 @@
 }
 .pb-match-name {
 	flex: 1;
+	min-width: 0;
 	font: 500 15px/20px var(--font-sans);
 }
 .pb-match-legend {
