@@ -19,45 +19,38 @@ const earn = (playerId: string, ids: string[]) =>
 		.run();
 const slots = (id: string) => {
 	const p = db.select().from(players).where(eq(players.id, id)).get()!;
-	return [p.titleAchievement, p.badgeAchievement, p.frameTier];
+	return [p.titleAchievement, p.badgeAchievement];
 };
 
 describe('equip', () => {
-	it('saves owned achievements in all three slots', () => {
+	it('saves owned achievements in both slots', () => {
 		seedPlayers(2);
-		earn('p1', ['first-blood', 'legend-ahri-gold']);
-		expect(ownedAchievements('p1')).toEqual(new Set(['first-blood', 'legend-ahri-gold']));
-		expect(
-			equip('p1', {
-				title: 'legend-ahri-gold',
-				badge: 'first-blood',
-				frame: 'gold'
-			})
-		).toBeNull();
-		expect(slots('p1')).toEqual(['legend-ahri-gold', 'first-blood', 'gold']);
-		expect(slots('p2')).toEqual([null, null, null]);
+		earn('p1', ['first-blood', 'champion']);
+		expect(ownedAchievements('p1')).toEqual(new Set(['first-blood', 'champion']));
+		expect(equip('p1', { title: 'champion', badge: 'first-blood' })).toBeNull();
+		expect(slots('p1')).toEqual(['champion', 'first-blood']);
+		expect(slots('p2')).toEqual([null, null]);
 	});
 
 	it('refuses an achievement the player does not own, saving nothing', () => {
 		seedPlayers(2);
 		earn('p1', ['first-blood']);
 		earn('p2', ['champion']);
-		expect(equip('p1', { title: 'first-blood', badge: 'champion', frame: null })).toBe('badge');
-		expect(slots('p1')).toEqual([null, null, null]);
+		expect(equip('p1', { title: 'first-blood', badge: 'champion' })).toBe('badge');
+		expect(slots('p1')).toEqual([null, null]);
 	});
 
-	it('refuses a frame in a tier the player has nothing in, and unknown ids', () => {
+	it('refuses an id no longer in the list', () => {
 		seedPlayers(1);
-		earn('p1', ['first-blood', 'legend-renamed-bronze']);
-		expect(equip('p1', { title: null, badge: null, frame: 'gold' })).toBe('frame');
-		expect(equip('p1', { title: 'legend-renamed-bronze', badge: null, frame: null })).toBe('title');
+		earn('p1', ['first-blood', 'renamed-bronze']);
+		expect(equip('p1', { title: 'renamed-bronze', badge: null })).toBe('title');
 	});
 
 	it('clears a slot', () => {
 		seedPlayers(1);
 		earn('p1', ['first-blood']);
-		equip('p1', { title: 'first-blood', badge: 'first-blood', frame: null });
-		expect(equip('p1', { title: null, badge: 'first-blood', frame: null })).toBeNull();
-		expect(slots('p1')).toEqual([null, 'first-blood', null]);
+		equip('p1', { title: 'first-blood', badge: 'first-blood' });
+		expect(equip('p1', { title: null, badge: 'first-blood' })).toBeNull();
+		expect(slots('p1')).toEqual([null, 'first-blood']);
 	});
 });

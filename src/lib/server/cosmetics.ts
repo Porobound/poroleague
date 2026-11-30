@@ -13,14 +13,14 @@ export const ownedAchievements = (playerId: string) =>
 			.map((r) => r.id)
 	);
 
-// Saves all three slots, or nothing: returns the first slot the player may not fill, else null.
+// Saves both slots, or nothing: returns the first slot the player may not fill, else null.
 // The caller checks that the player is the one logged in.
 export function equip(playerId: string, p: Picks): Slot | null {
 	const owned = ownedAchievements(playerId);
 	const bad = SLOTS.find((s) => !canEquip(s, p[s], owned));
 	if (bad) return bad;
 	db.update(players)
-		.set({ titleAchievement: p.title, badgeAchievement: p.badge, frameTier: p.frame })
+		.set({ titleAchievement: p.title, badgeAchievement: p.badge })
 		.where(eq(players.id, playerId))
 		.run();
 	return null;

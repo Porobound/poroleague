@@ -1,8 +1,8 @@
 <script lang="ts">
-	import AchIcon from '#lib/components/AchIcon.svelte';
+	import Medal from '#lib/components/Medal.svelte';
 	import type { Badge } from '#lib/league/cosmetics.ts';
 
-	// The equipped badge: the achievement's icon in the design system's chip. Its name and
+	// The equipped badge: the achievement's medal, its icon in a ring of its rank. Its name and
 	// requirement show in a tooltip on hover, keyboard focus or tap. `inert` is for a chip inside a
 	// link (bracket slots, match rows): no button there, so hover only.
 	let { badge, inert = false }: { badge: Badge; inert?: boolean } = $props();
@@ -11,7 +11,6 @@
 	let pinned = $state(false);
 	let js = $state(false);
 	const label = $derived(`Badge: ${badge.name}. ${badge.description}`);
-	const cls = $derived(['pb-flair', badge.tier && `pb-tier-${badge.tier}`]);
 	$effect(() => {
 		js = true;
 	});
@@ -58,18 +57,19 @@
 {#if inert}
 	<span
 		bind:this={el}
-		class={cls}
+		class="pb-flair"
 		role="img"
 		aria-label={label}
 		title={js ? undefined : label}
 		onmouseenter={() => (hover = true)}
-		onmouseleave={() => (hover = false)}><AchIcon {...badge} size={14} bare /></span
+		onmouseleave={() => (hover = false)}
+		><Medal icon={badge.icon} rank={badge.rank} size={20} /></span
 	>
 {:else}
 	<button
 		bind:this={el}
 		type="button"
-		class={cls}
+		class="pb-flair"
 		aria-label={label}
 		aria-expanded={hover || pinned}
 		title={js ? undefined : label}
@@ -77,6 +77,7 @@
 		onmouseleave={() => (hover = false)}
 		onfocus={() => (hover = true)}
 		onblur={() => (hover = pinned = false)}
-		onclick={() => (pinned = !pinned)}><AchIcon {...badge} size={14} bare /></button
+		onclick={() => (pinned = !pinned)}
+		><Medal icon={badge.icon} rank={badge.rank} size={20} /></button
 	>
 {/if}

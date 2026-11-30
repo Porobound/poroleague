@@ -1748,9 +1748,9 @@ th abbr[title] {
 	padding: 0;
 	margin: 0;
 	box-sizing: border-box;
-	border-radius: 6px;
-	border: 1.5px solid var(--tier, var(--ink-muted));
-	background: var(--surface);
+	border-radius: 50%;
+	border: 0;
+	background: none;
 	color: var(--ink);
 	font: inherit;
 	font-style: normal;
