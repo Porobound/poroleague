@@ -49,8 +49,10 @@ test.beforeAll(() => {
 		'dice-gold',
 		'participation-trophy'
 	]);
-	// Everything equipped, with the longest title.
+	// Everything equipped, with the longest title; the long name wears it too, in every match row.
 	seedCosmetics(me, { title: 'dice-gold', badge: 'participation-trophy' });
+	seedAchievements(player('mobile', 2), ['dice-gold']);
+	seedCosmetics(player('mobile', 2), { title: 'dice-gold' });
 });
 test.afterAll(() => {
 	for (const key of ['mobile', 'mobileSignup', 'mobileDraft'] as const) removeSeason(key);

@@ -67,7 +67,7 @@ test('the owner equips a title and badge, sees them on both pages, and clears on
 	await expect(head.getByRole('button', { name: /^Badge: First Blood/ })).toBeVisible();
 });
 
-test('standings show the badge only; the schedule shows plain names', async ({ browser }) => {
+test('standings show the badge; the schedule shows none', async ({ browser }) => {
 	const page = await browser.newPage(as(me)); // the test above left First Blood on
 	await page.goto(`/seasons/${slug}`);
 	const row = page.getByRole('row').filter({ hasText: name });
@@ -93,6 +93,34 @@ test('without JavaScript the pickers are plain selects', async ({ browser }) => 
 	await expect(page.getByRole('region', { name }).getByText(/^Lucky Roller · /)).toBeVisible();
 });
 
+test('the title shows under the name in standings, match rows and the match page', async ({
+	page
+}) => {
+	// A visitor; the tests above left Lucky Roller and First Blood on.
+	const read = new RegExp(`^${name} ?, Lucky Roller$`); // the line is read with the name
+	await page.goto(`/seasons/${slug}`);
+	const row = page.getByRole('row').filter({ hasText: name });
+	await expect(row.getByRole('link', { name: read })).toBeVisible();
+	await expect(row.getByText('Lucky Roller', { exact: true })).toBeVisible();
+	// Nothing changes for a player with no title.
+	const other = playerName('cosmetics', 2);
+	await expect(
+		page.getByRole('row').filter({ hasText: other }).getByRole('link', { name: other, exact: true })
+	).toBeVisible();
+	for (const path of [
+		`/seasons/${slug}/schedule`,
+		`/seasons/${slug}/players/${player('cosmetics', 2)}`
+	]) {
+		await page.goto(path);
+		const rows = page.getByRole('link', { name: new RegExp(`${name} ?, Lucky Roller`) });
+		await expect(rows.first()).toBeVisible();
+		await expect(rows.first().getByText('Lucky Roller', { exact: true })).toBeVisible();
+	}
+	await page.goto(`/seasons/${slug}/matches/${ids[0]}`);
+	await expect(page.getByRole('link', { name: read })).toBeVisible();
+	await expect(page.getByText('Lucky Roller', { exact: true })).toBeVisible();
+});
+
 test('a visitor hides cosmetics for themselves on every page, and brings them back', async ({
 	browser
 }) => {
@@ -112,6 +140,13 @@ test('a visitor hides cosmetics for themselves on every page, and brings them ba
 	await worn(0);
 	await page.goto(`/seasons/${slug}`);
 	await expect(page.getByRole('button', { name: /^Badge:/ })).toHaveCount(0);
+	const row = page.getByRole('row').filter({ hasText: name });
+	await expect(row.getByRole('link', { name, exact: true })).toBeVisible();
+	await expect(row.getByText('Lucky Roller', { exact: true })).toBeHidden();
+	await page.goto(`/seasons/${slug}/schedule`);
+	await expect(page.getByRole('link', { name: new RegExp(name) }).first()).toBeVisible();
+	await expect(page.getByRole('link', { name: /Lucky Roller/ })).toHaveCount(0);
+	await expect(page.getByText('Lucky Roller', { exact: true }).first()).toBeHidden(); // in the DOM
 
 	await page.goto(`/players/${me}`);
 	await page.getByRole('button', { name: 'Show them again' }).click();
