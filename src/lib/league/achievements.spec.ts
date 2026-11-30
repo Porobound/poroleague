@@ -27,7 +27,6 @@ describe('definitions', () => {
 			'renata-glasc'
 		]);
 		expect(champion('Master Yi (XP)')).toBe('Master Yi');
-		expect(ACHIEVEMENTS.every((a) => a.legend === null)).toBe(true); // legends are mastery
 	});
 
 	it('names the tiers of Seasons and Comeback on their own', () => {

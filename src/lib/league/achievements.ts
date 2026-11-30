@@ -1,7 +1,6 @@
 import { isPublished } from '#lib/league/publish.ts';
 import type { Rank } from '#lib/league/ranks.ts';
 import { isVoid } from '#lib/league/status.ts';
-import type { Legend } from '#lib/legends.ts';
 
 export type Tier = 'bronze' | 'silver' | 'gold';
 
@@ -16,7 +15,6 @@ export type Achievement = {
 	description: string;
 	title: string; // shown with the player's name when equipped (#143)
 	icon: string; // under static/
-	legend: Legend | null; // a mastery badge's legend (mastery.ts); null for every achievement
 	need: number; // hits to unlock
 };
 
@@ -214,7 +212,6 @@ function tiered(
 		description: describe(needs[i]),
 		title: names[i],
 		icon: icon(tier),
-		legend: null,
 		need: needs[i],
 		hits
 	}));
@@ -236,7 +233,6 @@ const flat = (
 	description,
 	title: name,
 	icon: `/achievements/items/${id}.png`,
-	legend: null,
 	need,
 	hits
 });
