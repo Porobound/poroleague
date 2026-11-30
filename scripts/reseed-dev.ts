@@ -11,7 +11,7 @@
 // DEV_DISCORD_IDS (comma-separated, in .env) gives the first fake players real Discord ids.
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
-import { ACHIEVEMENTS, achievementById } from '#lib/league/achievements.ts';
+import { ACHIEVEMENTS } from '#lib/league/achievements.ts';
 import { drawBracket } from '#lib/league/bracket.ts';
 import { LEGENDS } from '#lib/legends.ts';
 import { roundRobin } from '#lib/league/roundRobin.ts';
@@ -94,7 +94,7 @@ type M = { id: number; round: number; a: string; b: string; reported?: Result; b
 db.transaction(() => {
 	db.prepare(`delete from sessions where player_id <> ?`).run(ME);
 	db.exec(`
-		update players set title_achievement = null, badge_achievement = null, frame_tier = null;
+		update players set title_achievement = null, badge_achievement = null;
 		delete from player_achievements; delete from holidays; delete from audit; delete from matches; delete from entries; delete from seasons;
 		delete from sqlite_sequence where name in ('holidays', 'audit', 'matches', 'seasons');
 	`);
@@ -556,18 +556,12 @@ console.log('Players with none:', none.n);
 
 // Cosmetics: most fake players equip something they earned, some nothing; the player with the most
 // achievements also gets the longest title, for header wrapping at 390 px.
-// Gold among the longest, so it also draws the biggest frame.
-const LONGEST = ACHIEVEMENTS.reduce((a, b) =>
-	b.title.length > a.title.length ||
-	(b.title.length === a.title.length && b.tier === 'gold' && a.tier !== 'gold')
-		? b
-		: a
-);
+const LONGEST = ACHIEVEMENTS.reduce((a, b) => (b.title.length > a.title.length ? b : a));
 const earnedBy = db.prepare(
 	'select achievement_id id from player_achievements where player_id = ?'
 );
 const setLook = db.prepare(
-	'update players set title_achievement = ?, badge_achievement = ?, frame_tier = ? where id = ?'
+	'update players set title_achievement = ?, badge_achievement = ? where id = ?'
 );
 const fakes = db
 	.prepare('select id from players where id <> ? and erased_at is null order by id')
@@ -576,12 +570,7 @@ for (const { id } of fakes) {
 	const mine = (earnedBy.all(id) as { id: string }[]).map((r) => r.id);
 	if (!mine.length || rand() < 0.25) continue;
 	const maybe = (l: string[]) => (l.length && rand() < 0.8 ? pick(l) : null);
-	setLook.run(
-		maybe(mine),
-		maybe(mine),
-		maybe([...new Set(mine.flatMap((x) => achievementById.get(x)?.tier ?? []))]),
-		id
-	);
+	setLook.run(maybe(mine), maybe(mine), id);
 }
 const top = db
 	.prepare(
@@ -591,13 +580,13 @@ const top = db
 db.prepare(
 	'insert or ignore into player_achievements (player_id, achievement_id, unlocked_at) values (?, ?, unixepoch())'
 ).run(top.id, LONGEST.id);
-setLook.run(LONGEST.id, LONGEST.id, LONGEST.tier, top.id);
+setLook.run(LONGEST.id, LONGEST.id, top.id);
 console.log(
 	'Cosmetics:',
 	db
 		.prepare(
-			`select count(title_achievement) titles, count(badge_achievement) badges, count(frame_tier) frames,
-			 sum(title_achievement is null and badge_achievement is null and frame_tier is null) bare from players`
+			`select count(title_achievement) titles, count(badge_achievement) badges,
+			 sum(title_achievement is null and badge_achievement is null) bare from players`
 		)
 		.get(),
 	`· longest title "${LONGEST.title}"`
