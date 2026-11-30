@@ -155,7 +155,7 @@ describe('career page', () => {
 			data: { customizeError: string };
 		};
 		expect(r.status).toBe(400);
-		expect(r.data.customizeError).toBe('You haven’t earned that title.');
+		expect(r.data.customizeError).toBe('You can’t wear that title yet.');
 		await customize('p1', as('p1'), { title: 'first-blood', badge: '' });
 		await customize('p1', as('p1'), { title: '', badge: '' });
 		expect(slots('p1')).toEqual([null, null]);

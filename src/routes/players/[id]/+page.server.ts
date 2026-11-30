@@ -77,7 +77,7 @@ export const actions: Actions = {
 		for (const k of [...q.keys()]) if (k.startsWith('/')) q.delete(k);
 		redirect(303, url.pathname + (q.size ? `?${q}` : ''));
 	},
-	// The owner equips earned achievements. Not a result change: no audit row.
+	// The owner equips earned achievements and ranked legends. Not a result change: no audit row.
 	customize: async (event) => {
 		const user = playerAction(event);
 		if (user.id !== event.params.id)
@@ -89,7 +89,7 @@ export const actions: Actions = {
 			user.id,
 			Object.fromEntries(given.map((k) => [k, String(form.get(k)) || null]))
 		);
-		if (bad) return fail(400, { customizeError: `You haven’t earned that ${bad}.` });
+		if (bad) return fail(400, { customizeError: `You can’t wear that ${bad} yet.` });
 		return { message: 'Profile updated. Your badge shows in standings and the bracket.' };
 	}
 };
