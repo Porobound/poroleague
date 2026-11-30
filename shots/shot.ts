@@ -61,10 +61,14 @@ export async function shot(
 		const height = await page.evaluate(() => document.documentElement.scrollHeight);
 		await page.setViewportSize({ width: viewport.width, height });
 		// Lazy images below the fold load after the resize; shot mid-decode they resample differently.
+		// Images not rendered (display: none, closed <details>) never load and are not in the picture.
 		const broken = await page.evaluate(async () => {
-			const imgs = [...document.images];
-			const res = await Promise.allSettled(imgs.map((i) => i.decode()));
-			return imgs.filter((_, n) => res[n].status === 'rejected').map((i) => i.currentSrc);
+			const imgs = [...document.images].filter((i) => i.checkVisibility());
+			const late = new Promise<string>((r) => setTimeout(r, 5000, 'not decoded in 5 s'));
+			const res = await Promise.all(
+				imgs.map((i) => Promise.race([i.decode().then(() => '', String), late]))
+			);
+			return imgs.flatMap((i, n) => (res[n] ? [`${i.currentSrc || i.src}: ${res[n]}`] : []));
 		});
 		expect(broken, `images failed on ${path}`).toEqual([]);
 		await page.screenshot({
