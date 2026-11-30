@@ -3,6 +3,14 @@
 export const COLUMNS = ['w', 'd', 'l', 'm', 'gw', 'pts'] as const;
 export type Column = (typeof COLUMNS)[number];
 export const COLUMNS_COOKIE = 'standings-cols';
+export const COLUMN_LABEL: Record<Column, { abbr: string; name: string }> = {
+	w: { abbr: 'W', name: 'Wins' },
+	d: { abbr: 'D', name: 'Draws' },
+	l: { abbr: 'L', name: 'Losses' },
+	m: { abbr: 'M', name: 'Matches played' },
+	gw: { abbr: 'GW%', name: 'Game-win %' },
+	pts: { abbr: 'Pts', name: 'Points' }
+};
 
 // Anything but a permutation of the known columns gives the default order.
 export function parseColumns(raw: string | undefined): Column[] {

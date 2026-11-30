@@ -2,20 +2,38 @@
 	import PlayerName from '#lib/components/PlayerName.svelte';
 	import { pct } from '#lib/format.ts';
 	import type { GroupStanding } from '#lib/server/seasons.ts';
+	import { COLUMN_LABEL, type Column } from '#lib/standingsColumns.ts';
 
 	let {
 		rows,
 		cut,
 		slug,
 		me = null,
-		showTies = false
+		showTies = false,
+		columns
 	}: {
 		rows: GroupStanding['rows'];
 		cut: number;
 		slug: string;
 		me?: string | null;
 		showTies?: boolean;
+		columns: Column[];
 	} = $props();
+	// Phones hide these wherever the viewer put them.
+	const opt = (c: Column) => c === 'w' || c === 'd' || c === 'l';
+	// The cut line's label sits in the last column that phones still show.
+	const cutCol = $derived(columns.findLast((c) => !opt(c)));
+	type Row = GroupStanding['rows'][number];
+	const value = (r: Row, c: Column) =>
+		({
+			w: r.wins,
+			d: r.draws,
+			l: r.losses,
+			m: r.played,
+			gw: r.played ? pct(r.gwp) : '—',
+			pts: r.points
+		})[c];
+	const muted = (r: Row, c: Column) => opt(c) && !value(r, c);
 	// Nobody has played: rows are still in name order, so show no ranks or cut line yet.
 	const fresh = $derived(rows.every((r) => !r.played));
 	// Erased players can't advance, so the cut counts only the rows that can, as when it is drawn.
@@ -29,12 +47,11 @@
 		<tr>
 			<th class="pb-num">#</th>
 			<th>Player</th>
-			<th class="pb-num pb-opt"><abbr title="Wins">W</abbr></th>
-			<th class="pb-num pb-opt"><abbr title="Draws">D</abbr></th>
-			<th class="pb-num pb-opt"><abbr title="Losses">L</abbr></th>
-			<th class="pb-num"><abbr title="Matches played">M</abbr></th>
-			<th class="pb-num"><abbr title="Game-win %">GW%</abbr></th>
-			<th class="pb-num"><abbr title="Points">Pts</abbr></th>
+			{#each columns as c (c)}
+				<th class={['pb-num', opt(c) && 'pb-opt']}
+					><abbr title={COLUMN_LABEL[c].name}>{COLUMN_LABEL[c].abbr}</abbr></th
+				>
+			{/each}
 		</tr>
 	</thead>
 	<tbody>
@@ -62,14 +79,18 @@
 							>{/if}
 					</PlayerName>
 				</td>
-				<td class={['pb-num pb-opt', !r.wins && 'pb-muted']}>{r.wins}</td>
-				<td class={['pb-num pb-opt', !r.draws && 'pb-muted']}>{r.draws}</td>
-				<td class={['pb-num pb-opt', !r.losses && 'pb-muted']}>{r.losses}</td>
-				<td class="pb-num">{r.played}</td>
-				<td class="pb-num">{r.played ? pct(r.gwp) : '—'}</td>
-				<td class="pb-num pb-pts" data-cut={i === line ? `Top ${cut} advance` : undefined}
-					>{r.points}</td
-				>
+				{#each columns as c (c)}
+					<td
+						class={[
+							'pb-num',
+							opt(c) && 'pb-opt',
+							c === 'pts' && 'pb-pts',
+							muted(r, c) && 'pb-muted'
+						]}
+						data-cut={i === line && c === cutCol ? `Top ${cut} advance` : undefined}
+						>{value(r, c)}</td
+					>
+				{/each}
 			</tr>
 		{/each}
 	</tbody>
