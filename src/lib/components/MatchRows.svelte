@@ -80,8 +80,9 @@
 		<Avatar name={s.name} src={s.avatar} former={s.former} size={28} />
 		<span class="pb-mrow-tx">
 			<span class="pb-mrow-who">
-				<span class="pb-mrow-nm">{s.name}</span>
-				{#if s.title}<span class="pb-sr pb-ptitle-sr">, {s.title}</span>{/if}
+				<span class="pb-mrow-nm"
+					>{s.name}{#if s.title}<span class="pb-ptitle-sr">, {s.title}</span>{/if}</span
+				>
 				{#if s.badge}<Flair badge={s.badge} inert />{/if}
 				{#if s.you}<span class="pb-you">You</span>{/if}
 				{#if s.dice}{@render die()}{/if}
@@ -136,10 +137,10 @@
 							<span class="pb-mrow-tx">
 								<span class="pb-mrow-who">
 									<span class="pb-sr">{'against '}</span><span class="pb-mrow-nm"
-										>{r.opponent.name}</span
+										>{r.opponent.name}{#if r.opponent.title}<span class="pb-ptitle-sr"
+												>, {r.opponent.title}</span
+											>{/if}</span
 									>
-									{#if r.opponent.title}<span class="pb-sr pb-ptitle-sr">, {r.opponent.title}</span
-										>{/if}
 									{#if r.overdue}<span class="pb-mrow-note is-warn">Overdue</span>{/if}
 									{@render badges([r.opponent.tag, ...r.chips])}
 								</span>

@@ -29,7 +29,7 @@
 		class?: ClassValue;
 		// A name tag after the name, e.g. "On holiday".
 		tag?: string | null;
-		// An equipped title, as a second line under the name: standings only.
+		// An equipped title, as a second line under the name: standings and the Customize preview.
 		title?: string | null;
 		// An equipped badge (#143): standings, the bracket and profile headers only.
 		badge?: Badge | null;
@@ -46,8 +46,8 @@
 {/snippet}
 {#snippet text()}
 	<span class={[cell ? 'pb-player-name' : 'pb-pname-text', cell && former && 'pb-former']}
-		>{name}</span
-	>{#if worn}<span class="pb-sr pb-ptitle-sr">, {worn}</span>{/if}
+		>{name}{#if worn}<span class="pb-ptitle-sr">, {worn}</span>{/if}</span
+	>
 {/snippet}
 
 <!-- Only the avatar and name are the link: the badge is a button of its own. -->

@@ -1816,8 +1816,10 @@ button.pb-flair::before {
 	margin-left: -2px;
 }
 /* Equipped title: a small muted line under a player's name in standings, match rows and match
-   cards. The line is aria-hidden; .pb-ptitle-sr reads it right after the name. A viewer who chose
-   plain names sees neither, except in their own Customize preview. */
+   cards. The line is aria-hidden; .pb-ptitle-sr reads it right after the name, inside the name's
+   own span: inline and zero-size, as any box of its own (.pb-sr's absolute one included) makes the
+   accessible name "Name , Title". A viewer who chose plain names sees neither, except in their
+   own Customize preview. */
 .pb-ptitle {
 	display: block;
 	max-width: 100%;
@@ -1826,6 +1828,10 @@ button.pb-flair::before {
 	white-space: nowrap;
 	font: italic 400 12px/16px var(--font-sans);
 	color: var(--ink-muted);
+}
+.pb-ptitle-sr {
+	font-size: 0;
+	line-height: 0;
 }
 .pb-pname-stack {
 	display: flex;

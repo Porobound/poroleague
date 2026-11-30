@@ -97,7 +97,7 @@ test('the title shows under the name in standings, match rows and the match page
 	page
 }) => {
 	// A visitor; the tests above left Lucky Roller and First Blood on.
-	const read = new RegExp(`^${name} ?, Lucky Roller$`); // the line is read with the name
+	const read = new RegExp(`^${name}, Lucky Roller$`); // the line is read with the name
 	await page.goto(`/seasons/${slug}`);
 	const row = page.getByRole('row').filter({ hasText: name });
 	await expect(row.getByRole('link', { name: read })).toBeVisible();
@@ -112,7 +112,7 @@ test('the title shows under the name in standings, match rows and the match page
 		`/seasons/${slug}/players/${player('cosmetics', 2)}`
 	]) {
 		await page.goto(path);
-		const rows = page.getByRole('link', { name: new RegExp(`${name} ?, Lucky Roller`) });
+		const rows = page.getByRole('link', { name: new RegExp(`${name}, Lucky Roller`) });
 		await expect(rows.first()).toBeVisible();
 		await expect(rows.first().getByText('Lucky Roller', { exact: true })).toBeVisible();
 	}

@@ -52,8 +52,7 @@
 	});
 </script>
 
-{#snippet titleSr(s: Side)}{#if s.title && !s.former}<span class="pb-sr pb-ptitle-sr"
-			>, {s.title}</span
+{#snippet titleSr(s: Side)}{#if s.title && !s.former}<span class="pb-ptitle-sr">, {s.title}</span
 		>{/if}{/snippet}
 
 <article class={['pb-match', `pb-match-${status}`, mine && 'pb-match-mine']}>
