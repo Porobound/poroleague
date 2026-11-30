@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { removeSeason, seedResult, seedSeason } from './db.ts';
+import { markErased, removeSeason, seedAchievements, seedResult, seedSeason } from './db.ts';
 import { SEASONS, as, player, playerName } from './fixtures.ts';
 
 const slug = SEASONS.achievements;
@@ -70,6 +70,21 @@ test('a report that crosses a threshold shows the achievement on the career page
 		.getByRole('link', { name: 'Ranked', exact: true })
 		.click();
 	await expect(legends).toHaveCount(1);
+	await section
+		.getByRole('navigation', { name: 'Show' })
+		.getByRole('link', { name: 'Unranked', exact: true })
+		.click();
+	await expect(page).toHaveURL(/show=locked/);
+	await expect(legends).toHaveCount(10);
+	await expect(ahri).toHaveCount(0);
+	await expect(section).toContainText('1–10 of 57');
+	await section
+		.getByRole('navigation', { name: 'Pages' })
+		.getByRole('link', { name: 'Page 2' })
+		.click();
+	await expect(page).toHaveURL(/tab=mastery&show=locked&sort=name&page=2/);
+	await expect(legends).toHaveCount(10);
+	await expect(section).toContainText('11–20 of 57');
 
 	await page.goto(`/players/${me}`);
 	// Earned ones lead the list, each with its rank, its date and a link to its season.
@@ -102,4 +117,17 @@ test('a report that crosses a threshold shows the achievement on the career page
 	await expect(strip.getByRole('button', { name: /^Mastery: Ahri · Bronze\./ })).toBeVisible();
 	await strip.getByRole('link', { name: 'Mastery' }).click();
 	await expect(page).toHaveURL(new RegExp(`/players/${me}\\?tab=mastery#achievements$`));
+});
+
+// Runs last: it erases a player of this spec's season.
+test('an erased player gets no strip on the season player page', async ({ page }) => {
+	const other = player('achievements', 2);
+	seedAchievements(other, ['first-blood']);
+	const strip = page.getByRole('region', { name: 'Achievements and mastery' });
+	await page.goto(`/seasons/${slug}/players/${other}`);
+	await expect(strip).toBeVisible();
+	markErased(other);
+	await page.reload();
+	await expect(page.getByText('Account erased.')).toBeVisible();
+	await expect(strip).toHaveCount(0);
 });
