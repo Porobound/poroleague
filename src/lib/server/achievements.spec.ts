@@ -208,7 +208,7 @@ describe('result writes award', () => {
 		expect(first).toHaveLength(2); // exactly one winner
 		expect(has('wooden-spoon')).toBe('p4');
 		expect(has('participation-trophy')).toBe('p4');
-		expect(has('bubble')).toHaveLength(2);
+		expect(has('bubble')).toBe(''); // no bracket published, so no line to miss
 		expect(has('one-trick')).toBe('p1,p2,p3,p4');
 		// Whoever beat the winner in the group slew the giant.
 		expect(has('giant-slayer')).not.toContain(first);

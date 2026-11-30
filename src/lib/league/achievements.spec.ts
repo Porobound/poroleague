@@ -299,21 +299,22 @@ describe('achievements judged over a season', () => {
 	});
 
 	it('Group Winner, Wooden Spoon and Bubble read the final place', () => {
-		const place = (place: number, cut = 2) =>
-			H(n(1), [fin({ group: { place, of: 4, first: place === 1 ? 'me' : 'op', cut } })]);
+		const place = (place: number, bubble: string | null = null) =>
+			H(n(1), [fin({ group: { place, of: 4, first: place === 1 ? 'me' : 'op', bubble } })]);
 		expect(get(place(1), 'group-winner').hit).toEqual(at);
 		expect(get(place(2), 'group-winner').hit).toBeNull();
 		expect(get(place(4), 'wooden-spoon').hit).toEqual(at);
 		expect(get(place(3), 'wooden-spoon').hit).toBeNull();
-		expect(get(place(3), 'bubble').hit).toEqual(at);
-		expect(get(place(3, 0), 'bubble').hit).toBeNull(); // no top cut
+		expect(get(place(3, 'me'), 'bubble').hit).toEqual(at);
+		expect(get(place(3, 'op'), 'bubble').hit).toBeNull();
+		expect(get(place(3), 'bubble').hit).toBeNull(); // no published bracket
 		expect(get(H(n(1), [fin()]), 'wooden-spoon').hit).toBeNull(); // no place
-		const alone = H(n(1), [fin({ group: { place: 1, of: 1, first: 'me', cut: 0 } })]);
+		const alone = H(n(1), [fin({ group: { place: 1, of: 1, first: 'me', bubble: null } })]);
 		expect(get(alone, 'wooden-spoon').hit).toBeNull();
 	});
 
 	it('Giant Slayer: a group win over whoever finishes first', () => {
-		const group = { place: 2, of: 4, first: 'top', cut: 2 };
+		const group = { place: 2, of: 4, first: 'top', bubble: null };
 		const beat = H([M({ p2Id: 'top' })], [fin({ group })]);
 		expect(get(beat, 'giant-slayer').hit).toEqual(at);
 		const lost = H([M({ p2Id: 'top', p1Games: 0, p2Games: 2 })], [fin({ group })]);

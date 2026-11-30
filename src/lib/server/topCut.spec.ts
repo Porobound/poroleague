@@ -9,7 +9,12 @@ import { load as cutPage } from '../../routes/seasons/[slug]/top-cut/+page.serve
 import { load as matchPage } from '../../routes/seasons/[slug]/matches/[id]/+page.server.ts';
 import { auditLines } from '#lib/server/auditLog.ts';
 import { matchReplays, saveReplay, setPublish } from '#lib/server/replays.ts';
-import { playerSeasons, seasonHistory, seasonProgress } from '#lib/server/seasons.ts';
+import {
+	finalizeSeason,
+	playerSeasons,
+	seasonHistory,
+	seasonProgress
+} from '#lib/server/seasons.ts';
 import { replayFile } from '#lib/server/test/replayFile.ts';
 import { cutPreview, cutState, finishCut, publishCut, waitingOnFlag, walkover } from './topCut.ts';
 
@@ -321,5 +326,32 @@ describe('achievements', () => {
 		finishCut(season(), 'p1', 'p1');
 		expect(has('p1', 'champion')).toBe(true);
 		expect(has('p4', 'champion')).toBe(false);
+	});
+
+	const bubble = () =>
+		db
+			.select({ id: playerAchievements.playerId })
+			.from(playerAchievements)
+			.where(eq(playerAchievements.achievementId, 'bubble'))
+			.all()
+			.map((r) => r.id)
+			.sort();
+
+	// Bubble is judged over a finished season, which needs counted (dated) matches.
+	beforeEach(() => db.update(matches).set({ reportedAt: new Date() }).run());
+
+	it('awards Bubble once a group, against the cut the bracket is published with', () => {
+		finalizeSeason(id, 'p1', true);
+		db.update(seasons).set({ topCutSize: 1 }).where(eq(seasons.id, id)).run();
+		publishCut(season(), null, 'p1');
+		expect(bubble()).toEqual(['p2', 'p5']);
+	});
+
+	it('Bubble skips an erased player above the line, as the cut does', () => {
+		db.update(seasons).set({ topCutSize: 1 }).where(eq(seasons.id, id)).run();
+		finalizeSeason(id, 'p4', true);
+		erasePlayer('p1', 'p4');
+		publishCut(season(), null, 'p4');
+		expect(bubble()).toEqual(['p3', 'p5']);
 	});
 });

@@ -7,7 +7,7 @@ import { standings } from '#lib/league/standings.ts';
 import { leagueDate } from '#lib/league/time.ts';
 import * as schema from '#lib/server/db/schema.ts';
 
-const { audit, entries, matches, playerAchievements, players, seasons } = schema;
+const { audit, entries, former, matches, playerAchievements, players, seasons } = schema;
 
 // Takes the db instead of importing it, so the node dev scripts (no $app/env) can run it too.
 export type Db = BetterSQLite3Database<typeof schema>;
@@ -17,7 +17,6 @@ export function playerHistory(db: Db, playerId: string): History {
 		.select({
 			id: seasons.id,
 			publishedRound: seasons.publishedRound,
-			topCutSize: seasons.topCutSize,
 			slot: entries.slot,
 			group: entries.group
 		})
@@ -49,12 +48,21 @@ export function playerHistory(db: Db, playerId: string): History {
 	const at = (seasonId: number, action: string, ok = (_after: unknown) => true) =>
 		events.find((e) => e.seasonId === seasonId && e.action === action && ok(e.after))?.at ?? null;
 	// The player's final place in their group: the standings as they stand once it is finalized,
-	// unplayed matches counted as the double losses they became.
+	// unplayed matches counted as the double losses they became. The bubble is one place below the
+	// line of the published bracket: the first player after the group's qualifiers, skipping
+	// dropped and erased players as the cut does. No bracket, no line.
 	const group = (s: (typeof mine)[number]) => {
 		if (s.group === null || !at(s.id, 'finalize')) return null;
 		const list = db
-			.select({ playerId: entries.playerId, dropped: entries.dropped, tiebreak: entries.tiebreak })
+			.select({
+				playerId: entries.playerId,
+				dropped: entries.dropped,
+				tiebreak: entries.tiebreak,
+				slot: entries.slot,
+				former: former()
+			})
 			.from(entries)
+			.innerJoin(players, eq(entries.playerId, players.id))
 			.where(and(eq(entries.seasonId, s.id), eq(entries.group, s.group)))
 			.all();
 		const results = db
@@ -71,9 +79,14 @@ export function playerHistory(db: Db, playerId: string): History {
 			.all();
 		const rows = standings(list, results, true);
 		const place = rows.findIndex((r) => r.playerId === playerId) + 1;
-		return place
-			? { place, of: rows.length, first: rows[0].playerId, cut: s.topCutSize ?? 0 }
+		const by = new Map(list.map((e) => [e.playerId, e]));
+		const bubble = list.some((e) => e.slot !== null)
+			? (rows.find((r) => {
+					const e = by.get(r.playerId)!;
+					return !e.dropped && !e.former && e.slot === null;
+				})?.playerId ?? null)
 			: null;
+		return place ? { place, of: rows.length, first: rows[0].playerId, bubble } : null;
 	};
 	// In the final of a finished top cut: the playoff match of the last round.
 	const finalAt = (seasonId: number) => {
