@@ -56,6 +56,7 @@ export const SEASONS = {
 	shotsHoliday: 'summer-2039',
 	shotsReplays: 'spring-2039',
 	shotsColumns: 'summer-2041',
+	shotsMastery: 'autumn-2041',
 	holidayRequest: 'e2e-holiday-request',
 	holidayDecide: 'e2e-holiday-decide',
 	holidayEarly: 'e2e-holiday-early',

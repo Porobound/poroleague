@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { History, HistoryMatch, HistorySeason } from '#lib/league/achievements.ts';
-import { mastery, MASTERY_NEEDS, MASTERY_RANKS, portrait } from '#lib/league/mastery.ts';
+import {
+	isMasteryId,
+	legendById,
+	mastery,
+	MASTERY_NEEDS,
+	MASTERY_RANKS,
+	masteryId,
+	portrait,
+	ranks
+} from '#lib/league/mastery.ts';
 import { compareRank, isRank, RANKS } from '#lib/league/ranks.ts';
 import { LEGENDS } from '#lib/legends.ts';
 
@@ -108,5 +117,32 @@ describe('mastery', () => {
 		]);
 		h.seasons[0].publishedRound = 1;
 		expect(of(h, 'Ahri').matches).toBe(0);
+	});
+});
+
+describe('ranks of a player', () => {
+	it('lists only the legends with a rank', () => {
+		expect(ranks(H([...n(3), ...n(7, { p1Legend: 'Jinx' }), ...n(2, { p1Legend: 'Vi' })]))).toEqual(
+			{
+				Ahri: 'bronze',
+				Jinx: 'silver'
+			}
+		);
+	});
+});
+
+describe('masteryId', () => {
+	it('is stored: a renamed legend keeps its id', () => {
+		expect(LEGENDS.map(masteryId).join(' ')).toBe(
+			'mastery:ahri mastery:akali mastery:ambessa mastery:annie mastery:azir mastery:darius mastery:diana mastery:draven mastery:ekko mastery:evelynn mastery:ezreal mastery:fiora mastery:garen mastery:irelia mastery:ivern mastery:jarvan-iv mastery:jax mastery:jayce mastery:jhin mastery:jinx mastery:ksante mastery:kaisa mastery:kennen mastery:khazix mastery:leblanc mastery:lee-sin mastery:leona mastery:lillia mastery:lucian mastery:lux mastery:master-yi-pg mastery:master-yi-xp mastery:mel mastery:miss-fortune mastery:mordekaiser mastery:nasus mastery:orianna mastery:ornn mastery:poppy mastery:pyke mastery:reksai mastery:renata-glasc mastery:renekton mastery:rengar mastery:riven mastery:rumble mastery:seraphine mastery:sett mastery:shen mastery:sivir mastery:teemo mastery:vex mastery:vi mastery:viktor mastery:volibear mastery:yasuo mastery:zed mastery:ziggs'
+		);
+	});
+
+	it('reads back to its legend and is told apart from achievement ids', () => {
+		expect(legendById.get(masteryId("Kai'Sa"))).toBe("Kai'Sa");
+		expect(legendById.size).toBe(LEGENDS.length);
+		expect(isMasteryId('mastery:jinx')).toBe(true);
+		expect(isMasteryId('first-blood')).toBe(false);
+		expect(isMasteryId(null)).toBe(false);
 	});
 });

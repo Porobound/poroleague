@@ -4,7 +4,7 @@ import { choices, look, picks, SLOTS } from '#lib/league/cosmetics.ts';
 import { legendMatches, playerLegends } from '#lib/league/legendStats.ts';
 import { careerAchievements } from '#lib/server/achievements.ts';
 import { playerAction } from '#lib/server/auth.ts';
-import { equip, ownedAchievements } from '#lib/server/cosmetics.ts';
+import { equip, ownedAchievements, ranksOf, withMastery } from '#lib/server/cosmetics.ts';
 import { db } from '#lib/server/db/index.ts';
 import { playerSeasons, seasonHistory } from '#lib/server/seasons.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -17,9 +17,12 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 		rows.reduce((n, r) => n + r[k], 0);
 	const counted = list.flatMap((s) => legendMatches(s.matches, s.dropped));
 	const games = sum('gameWins') + sum('gameLosses');
-	const me = list[0].me;
-	// Only the owner gets the Customize panel, over what they earned.
-	const c = locals.user?.id === params.id ? choices(ownedAchievements(params.id)) : null;
+	const [me] = withMastery([list[0].me]);
+	const achievements = careerAchievements(db, params.id);
+	// Only the owner gets the Customize panel, over what they earned and the legends they hold a
+	// rank in.
+	const owned = locals.user?.id === params.id ? ownedAchievements(params.id) : null;
+	const c = owned && choices(owned, ranksOf(params.id), picks(me));
 	return {
 		player: me,
 		cosmetics: look(me),
@@ -29,7 +32,7 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 			open: url.searchParams.has('customize'),
 			choices: c,
 			equipped: picks(me),
-			left: ACHIEVEMENTS.length - c.badges.length
+			left: ACHIEVEMENTS.filter((a) => !owned!.has(a.id)).length
 		},
 		first: list.at(-1)!.season.name,
 		totals: {
@@ -43,7 +46,7 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 		},
 		history: seasonHistory(list),
 		legends: playerLegends(counted, params.id),
-		achievements: careerAchievements(db, params.id),
+		achievements,
 		// The list's tab, filter, sort and page, all as links: it works without JavaScript.
 		tab:
 			url.searchParams.get('tab') === 'mastery' ? ('mastery' as const) : ('achievements' as const),
@@ -74,7 +77,7 @@ export const actions: Actions = {
 		for (const k of [...q.keys()]) if (k.startsWith('/')) q.delete(k);
 		redirect(303, url.pathname + (q.size ? `?${q}` : ''));
 	},
-	// The owner equips earned achievements. Not a result change: no audit row.
+	// The owner equips earned achievements and ranked legends. Not a result change: no audit row.
 	customize: async (event) => {
 		const user = playerAction(event);
 		if (user.id !== event.params.id)
@@ -86,7 +89,7 @@ export const actions: Actions = {
 			user.id,
 			Object.fromEntries(given.map((k) => [k, String(form.get(k)) || null]))
 		);
-		if (bad) return fail(400, { customizeError: `You haven’t earned that ${bad}.` });
+		if (bad) return fail(400, { customizeError: `You can’t wear that ${bad} yet.` });
 		return { message: 'Profile updated. Your badge shows in standings and the bracket.' };
 	}
 };

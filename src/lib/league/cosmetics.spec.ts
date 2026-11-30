@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canEquip, choices, look, NOTHING, picks } from '#lib/league/cosmetics.ts';
 
 const owned = new Set(['first-blood', 'dice-bronze', 'champion', 'renamed-bronze']);
+const ranks = { Jinx: 'gold', Ahri: 'challenger', Vi: 'bronze' } as const;
 
 describe('canEquip', () => {
 	it('allows a title or badge only from owned, known achievements', () => {
@@ -62,5 +63,59 @@ describe('choices', () => {
 
 	it('is empty for a player with nothing earned', () => {
 		expect(choices(new Set())).toEqual({ titles: [], badges: [] });
+	});
+});
+
+describe('mastery', () => {
+	it('equips a legend the player holds a rank in, not an unranked or unknown one', () => {
+		expect(canEquip('title', 'mastery:jinx', new Set(), ranks)).toBe(true);
+		expect(canEquip('badge', 'mastery:vi', new Set(), ranks)).toBe(true);
+		expect(canEquip('badge', 'mastery:zed', new Set(), ranks)).toBe(false); // unranked
+		expect(canEquip('title', 'mastery:nobody', new Set(), ranks)).toBe(false); // unknown
+		expect(canEquip('title', 'mastery:jinx', owned)).toBe(false); // no ranks read
+	});
+
+	it('shows the legend at the current rank: "<Rank> <Legend>" and its portrait in the ring', () => {
+		const e = { titleAchievement: 'mastery:jinx', badgeAchievement: 'mastery:ahri' };
+		expect(look({ ...e, mastery: ranks })).toEqual({
+			title: 'Gold Jinx',
+			badge: {
+				name: 'Ahri · Challenger',
+				description: 'Challenger mastery: 100 or more matches as Ahri.',
+				icon: '/achievements/champions/ahri.png',
+				rank: 'challenger'
+			}
+		});
+		expect(look({ ...e, mastery: { ...ranks, Jinx: 'platinum' } }).title).toBe('Platinum Jinx');
+	});
+
+	it('shows nothing once the rank is lost, and keeps the slot', () => {
+		const e = { titleAchievement: 'mastery:jinx', badgeAchievement: 'mastery:jinx', mastery: {} };
+		expect(look(e)).toEqual({ title: null, badge: null });
+		expect(picks(e)).toEqual({ title: 'mastery:jinx', badge: 'mastery:jinx' });
+		expect(look({ ...e, mastery: { Jinx: 'bronze' } }).title).toBe('Bronze Jinx');
+	});
+
+	it('keeps a worn legend without a rank in its slot, last, with no badge', () => {
+		const c = choices(new Set(), ranks, { title: 'mastery:zed', badge: 'mastery:jinx' });
+		expect(c.titles.at(-1)).toEqual({ id: 'mastery:zed', label: 'Zed · no rank now' });
+		expect(c.badges.map((o) => o.id)).toEqual(['mastery:ahri', 'mastery:jinx', 'mastery:vi']);
+	});
+
+	it('offers one entry per ranked legend, after the achievements, highest rank first', () => {
+		const c = choices(new Set(['first-blood']), ranks);
+		expect(c.titles.map((o) => o.label)).toEqual([
+			'First Blood',
+			'Challenger Ahri',
+			'Gold Jinx',
+			'Bronze Vi'
+		]);
+		expect(c.badges.map((o) => o.id)).toEqual([
+			'first-blood',
+			'mastery:ahri',
+			'mastery:jinx',
+			'mastery:vi'
+		]);
+		expect(c.badges[2]).toMatchObject({ label: 'Jinx · Gold', badge: { rank: 'gold' } });
 	});
 });

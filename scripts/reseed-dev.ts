@@ -18,7 +18,9 @@ import { roundRobin } from '#lib/league/roundRobin.ts';
 import { scoreGames } from '#lib/league/score.ts';
 import { standings } from '#lib/league/standings.ts';
 import { addDays, leagueDate } from '#lib/league/time.ts';
-import { backfillAchievements } from '#lib/server/achievements.ts';
+import { masteryId } from '#lib/league/mastery.ts';
+import type { Legend } from '#lib/legends.ts';
+import { backfillAchievements, masteryRanks } from '#lib/server/achievements.ts';
 import * as schema from '#lib/server/db/schema.ts';
 
 process.loadEnvFile();
@@ -554,8 +556,9 @@ const none = db
 	.get() as { n: number };
 console.log('Players with none:', none.n);
 
-// Cosmetics: most fake players equip something they earned, some nothing; the player with the most
-// achievements also gets the longest title, for header wrapping at 390 px.
+// Cosmetics: most fake players equip something they earned (an achievement or a legend they hold a
+// mastery rank in), some nothing; the player with the most achievements also gets the longest
+// title, for header wrapping at 390 px.
 const LONGEST = ACHIEVEMENTS.reduce((a, b) => (b.title.length > a.title.length ? b : a));
 const earnedBy = db.prepare(
 	'select achievement_id id from player_achievements where player_id = ?'
@@ -566,8 +569,15 @@ const setLook = db.prepare(
 const fakes = db
 	.prepare('select id from players where id <> ? and erased_at is null order by id')
 	.all(ME) as { id: string }[];
+const ranked = masteryRanks(
+	drizzle(db, { schema }),
+	fakes.map((f) => f.id)
+);
 for (const { id } of fakes) {
-	const mine = (earnedBy.all(id) as { id: string }[]).map((r) => r.id);
+	const mine = [
+		...(earnedBy.all(id) as { id: string }[]).map((r) => r.id),
+		...Object.keys(ranked.get(id)!).map((l) => masteryId(l as Legend))
+	];
 	if (!mine.length || rand() < 0.25) continue;
 	const maybe = (l: string[]) => (l.length && rand() < 0.8 ? pick(l) : null);
 	setLook.run(maybe(mine), maybe(mine), id);
@@ -586,6 +596,7 @@ console.log(
 	db
 		.prepare(
 			`select count(title_achievement) titles, count(badge_achievement) badges,
+			 sum(title_achievement like 'mastery:%') + sum(badge_achievement like 'mastery:%') legends,
 			 sum(title_achievement is null and badge_achievement is null) bare from players`
 		)
 		.get(),
