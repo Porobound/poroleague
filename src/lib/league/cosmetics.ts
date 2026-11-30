@@ -47,23 +47,26 @@ export function item(id: string | null, ranks: Ranks = {}): Item | null {
 	return rank ? { kind: 'mastery', legend: legend!, rank } : null;
 }
 
-// null clears the slot. Otherwise a known achievement the player owns, or a legend they hold a rank in.
+// null clears the slot. Otherwise a known achievement the player owns, or a legend they hold a rank
+// in; as a title, only an achievement that gives one.
 export function canEquip(
-	_slot: Slot,
+	slot: Slot,
 	value: string | null,
 	owned: ReadonlySet<string>,
 	ranks: Ranks = {}
 ) {
 	if (value === null) return true;
 	const it = item(value, ranks);
-	return it?.kind === 'mastery' || (!!it && owned.has(value));
+	if (it?.kind === 'mastery') return true;
+	return !!it && owned.has(value) && (slot === 'badge' || !!it.achievement.title);
 }
 
 export type Badge = { name: string; description: string; icon: string; rank: Rank };
 export type Look = { title: string | null; badge: Badge | null };
 
+// null: an achievement that gives no title.
 export const titleText = (it: Item) =>
-	it.kind === 'achievement' ? it.achievement.title : `${RANK_NAME[it.rank]} ${it.legend}`;
+	it.kind === 'achievement' ? (it.achievement.title ?? null) : `${RANK_NAME[it.rank]} ${it.legend}`;
 // A legend's badge is drawn as the season showcase draws mastery: its portrait in the rank's ring.
 export function badgeOf(it: Item): Badge {
 	if (it.kind === 'achievement') {
@@ -79,7 +82,8 @@ export function badgeOf(it: Item): Badge {
 	};
 }
 
-// What pages draw. An id no longer in the list, or a legend without a rank, draws nothing.
+// What pages draw. An id no longer in the list, a legend without a rank, or a title-less achievement
+// worn as a title draws nothing.
 export function look(e: Equipped): Look {
 	const t = item(e.titleAchievement, e.mastery);
 	const b = item(e.badgeAchievement, e.mastery);
@@ -90,9 +94,9 @@ export function look(e: Equipped): Look {
 export type Option = { id: string; label: string; badge?: Badge };
 export type Choices = { titles: Option[]; badges: Option[] };
 
-// The Customize pickers: only what the player earned, highest rank first as on the career page,
-// list order within a rank; then one entry per ranked legend, highest rank first; then a worn
-// legend without a rank, last in its slot.
+// The Customize pickers: only what the player earned (as titles, only what gives one), highest
+// rank first as on the career page, list order within a rank; then one entry per ranked legend,
+// highest rank first; then a worn legend without a rank, last in its slot.
 export function choices(
 	owned: ReadonlySet<string>,
 	ranks: Ranks = {},
@@ -118,7 +122,13 @@ export function choices(
 		return legend && !ranks[legend] ? [{ id: id!, label: `${legend} · no rank now` }] : [];
 	};
 	return {
-		titles: [...mine.map((m) => opt(m, titleText(m[1]))), ...kept(worn.title)],
+		titles: [
+			...mine.flatMap((m) => {
+				const t = titleText(m[1]);
+				return t ? [opt(m, t)] : [];
+			}),
+			...kept(worn.title)
+		],
 		badges: [...mine.map((m) => opt(m, badgeOf(m[1]).name)), ...kept(worn.badge)]
 	};
 }

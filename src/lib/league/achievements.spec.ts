@@ -85,7 +85,53 @@ describe('definitions', () => {
 			['champion', 1],
 			['dynasty', 2]
 		]);
-		for (const a of ACHIEVEMENTS) expect(a.title).toBe(a.name);
+	});
+
+	it('gives a title that says who the player is, or none (badge only)', () => {
+		expect(Object.fromEntries(ACHIEVEMENTS.map((a) => [a.name, a.title ?? null]))).toEqual({
+			Dabbler: 'Dabbler',
+			Explorer: 'Explorer',
+			Polymath: 'Polymath',
+			Lucky: 'Lucky Roller',
+			Charmed: 'Dice Charmer',
+			Blessed: "Fortune's Favourite",
+			Veteran: 'Veteran',
+			'Old Guard': 'Old Guard',
+			Elder: 'Elder',
+			'Comeback Kid': 'Comeback Kid',
+			'Comeback King': 'Comeback King',
+			'Comeback Emperor': 'Comeback Emperor',
+			'First Blood': null,
+			Contender: 'Contender',
+			Closer: 'Closer',
+			Finisher: 'Finisher',
+			Warm: 'Hot Hand',
+			Hot: 'Red Hot',
+			'On Fire': 'Unstoppable',
+			Regular: 'Regular',
+			Stalwart: 'Stalwart',
+			Marathoner: 'Marathoner',
+			'On the Board': null,
+			'Clean Sweep': null,
+			Stalemate: null,
+			Decider: 'Clutch Player',
+			"Dice Don't Matter": 'Dice Defier',
+			'Mirror Match': 'Mirror Master',
+			Revenge: 'the Revenger',
+			Swept: null,
+			'Snake Eyes': 'Snake Eyes',
+			'One Trick': 'the Specialist',
+			'Flex Pick': 'the Flex',
+			'Giant Slayer': 'Giant Slayer',
+			'Group Winner': 'Group Winner',
+			Bubble: 'On the Bubble',
+			'Participation Trophy': 'Good Sport',
+			'Wooden Spoon': 'Spoon Bearer',
+			'Top Cut': 'Playoff Qualifier',
+			Finalist: 'Finalist',
+			Champion: 'Champion',
+			Dynasty: 'Dynast'
+		});
 	});
 
 	it('ranks every achievement, and a track never drops a rank as it grows', () => {
