@@ -4,8 +4,6 @@ import { champion, key } from '#lib/league/achievements.ts';
 import { LEGENDS } from '#lib/legends.ts';
 
 const DDRAGON = 'https://ddragon.leagueoflegends.com/cdn/16.21.1';
-const CDRAGON =
-	'https://raw.communitydragon.org/16.21/plugins/rcp-fe-lol-static-assets/global/default/images';
 const OUT = 'static/achievements';
 const ITEMS = {
 	'first-blood': 'spell/SummonerDot',
@@ -30,11 +28,6 @@ for (const name of new Set(LEGENDS.map(champion))) {
 	const id = ids.get(name);
 	if (!id) throw new Error(`No Data Dragon champion named ${name}`);
 	await get(`${DDRAGON}/img/champion/${id}.png`, `${OUT}/champions/${key(name)}.png`);
-}
-for (const t of ['bronze', 'silver', 'gold']) {
-	// The emblem sits in the middle of a 1280×720 canvas. The committed files are cropped to it:
-	// magick <file> -crop 280x280+500+198 +repage -resize 160x160 <file>
-	await get(`${CDRAGON}/ranked-emblem/emblem-${t}.png`, `${OUT}/tiers/${t}.png`);
 }
 for (const [id, path] of Object.entries(ITEMS))
 	await get(`${DDRAGON}/img/${path}.png`, `${OUT}/items/${id}.png`);

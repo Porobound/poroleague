@@ -189,7 +189,6 @@ export const key = (s: string) =>
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-|-$/g, '');
 export const champion = (legend: string) => legend.replace(/ \((PG|XP)\)$/, '');
-export const emblem = (t: Tier) => `/achievements/tiers/${t}.png`;
 
 const TIERS = ['bronze', 'silver', 'gold'] as const;
 type Three<T> = [T, T, T];

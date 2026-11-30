@@ -5,7 +5,6 @@ import {
 	ACHIEVEMENTS,
 	achievementById,
 	champion,
-	emblem,
 	evaluate,
 	key,
 	type History,
@@ -397,10 +396,6 @@ describe('seasons, comeback and one-offs', () => {
 
 describe('icons', () => {
 	it('are all in static/', () => {
-		const paths = [
-			...ACHIEVEMENTS.map((a) => a.icon),
-			...(['bronze', 'silver', 'gold'] as const).map(emblem)
-		];
-		expect(paths.filter((p) => !existsSync(`static${p}`))).toEqual([]);
+		expect(ACHIEVEMENTS.map((a) => a.icon).filter((p) => !existsSync(`static${p}`))).toEqual([]);
 	});
 });
