@@ -510,12 +510,14 @@ describe('GET /api/v1/seasons/:slug/legends', () => {
 
 describe('cosmetics on player objects', () => {
 	const CHAMPION = {
+		kind: 'achievement',
 		id: 'champion',
 		name: 'Champion',
 		title: 'Champion',
 		tier: null,
 		rank: 'challenger',
-		icon: 'http://localhost/achievements/items/champion.png'
+		icon: 'http://localhost/achievements/items/champion.png',
+		legend: null
 	};
 	beforeEach(() => {
 		seedPlayers(2);
@@ -546,6 +548,39 @@ describe('cosmetics on player objects', () => {
 	it('an unknown equipped id is null, like on the site', async () => {
 		const { body } = await season('s1');
 		expect(body.players[0].badge).toBeNull(); // renamed-gold isn't in the list
+	});
+
+	it('a legend shows at the current mastery rank, and is null once the rank is lost', async () => {
+		const seasonId = db.select().from(seasons).get()!.id;
+		const ms = [1, 2, 3].map(() =>
+			seedMatch({ seasonId, group: 1, round: 1, p1Id: 'p1', p2Id: 'p2' })
+		);
+		for (const m of ms)
+			saveReport(m, 'p1', {
+				games: null,
+				p1Games: 2,
+				p2Games: 0,
+				p1Legend: 'Jinx',
+				p2Legend: 'Ahri',
+				diceWinnerId: 'p1'
+			});
+		db.update(players).set({ badgeAchievement: 'mastery:jinx' }).where(eq(players.id, 'p1')).run();
+		const JINX = {
+			kind: 'mastery',
+			id: 'mastery:jinx',
+			name: 'Jinx · Bronze',
+			title: 'Bronze Jinx',
+			tier: null,
+			rank: 'bronze',
+			icon: 'http://localhost/achievements/champions/jinx.png',
+			legend: 'Jinx'
+		};
+		expect((await season('s1')).body.players[0]).toMatchObject({ title: CHAMPION, badge: JINX });
+		expect((await call(playerGet, { id: 'p1' })).body.badge).toEqual(JINX);
+		// A corrected result takes Jinx back under the first threshold.
+		db.update(matches).set({ p1Legend: 'Vi' }).where(eq(matches.id, ms[0].id)).run();
+		expect((await season('s1')).body.players[0].badge).toBeNull();
+		expect((await call(playerGet, { id: 'p1' })).body.badge).toBeNull();
 	});
 });
 
@@ -587,7 +622,7 @@ describe('GET /api/v1/players/:id', () => {
 		expect(status).toBe(200);
 		expect(body).toEqual({
 			...ref('p1', 'Player 1'),
-			badge: firstBlood,
+			badge: { kind: 'achievement', ...firstBlood, legend: null },
 			achievements: [
 				{
 					id: 'dice-bronze',
