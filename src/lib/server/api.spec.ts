@@ -550,6 +550,17 @@ describe('cosmetics on player objects', () => {
 		expect(body.players[0].badge).toBeNull(); // renamed-gold isn't in the list
 	});
 
+	it('a stored title that gives no title is null, like on the site; as a badge it shows', async () => {
+		db.update(players)
+			.set({ titleAchievement: 'first-blood', badgeAchievement: 'first-blood' })
+			.where(eq(players.id, 'p1'))
+			.run();
+		const p1 = (await season('s1')).body.players[0];
+		expect(p1.title).toBeNull();
+		expect(p1.badge).toMatchObject({ id: 'first-blood', title: null });
+		expect((await call(playerGet, { id: 'p1' })).body.title).toBeNull();
+	});
+
 	it('a legend shows at the current mastery rank, and is null once the rank is lost', async () => {
 		const seasonId = db.select().from(seasons).get()!.id;
 		const ms = [1, 2, 3].map(() =>
