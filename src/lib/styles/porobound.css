@@ -690,8 +690,12 @@ a.pb-btn {
 	color: inherit;
 	text-decoration: none;
 }
-.pb-pname-link:hover .pb-pname-text {
+.pb-pname-link:hover :is(.pb-pname-text, .pb-player-name) {
 	color: var(--accent);
+}
+/* A linked name in a standings cell keeps the cell's spacing. */
+.pb-player > .pb-pname-link {
+	gap: inherit;
 }
 .pb-pname-link:focus-visible {
 	outline: 2px solid var(--accent);
