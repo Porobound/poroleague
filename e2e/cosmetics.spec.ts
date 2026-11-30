@@ -37,7 +37,9 @@ test('the owner equips a title and badge, sees them on both pages, and clears on
 		const head = page.getByRole('region', { name });
 		await expect(head.getByText(/^Lucky · /)).toBeVisible();
 		// The badge explains itself on focus or tap.
-		await head.getByRole('button', { name: 'Badge: First Blood. Win the first game of a match.' }).click();
+		await head
+			.getByRole('button', { name: 'Badge: First Blood. Win the first game of a match.' })
+			.click();
 		await expect(page.getByText('Win the first game of a match.').last()).toBeVisible(); // the tooltip, on <body>
 	}
 
