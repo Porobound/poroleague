@@ -3,9 +3,7 @@
 import { json } from '@sveltejs/kit';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import { ACHIEVEMENTS, achievementById, type Achievement } from '#lib/league/achievements.ts';
-import { item, NOTHING, titleText, type Equipped } from '#lib/league/cosmetics.ts';
-import { portrait } from '#lib/league/mastery.ts';
-import { RANK_NAME } from '#lib/league/ranks.ts';
+import { badgeOf, item, NOTHING, titleText, type Equipped } from '#lib/league/cosmetics.ts';
 import { roundName } from '#lib/league/bracket.ts';
 import { gameWinPct, legendMatches, legendStats, matchWinPct } from '#lib/league/legendStats.ts';
 import { published, replaysPublic } from '#lib/league/publish.ts';
@@ -52,14 +50,15 @@ const equipped = (id: string | null, p: Equipped, origin: string) => {
 	if (!it) return null;
 	if (it.kind === 'achievement')
 		return { kind: it.kind, ...achievementDto(it.achievement, origin), legend: null };
+	const b = badgeOf(it);
 	return {
 		kind: it.kind,
 		id: id!,
-		name: `${it.legend} · ${RANK_NAME[it.rank]}`,
+		name: b.name,
 		title: titleText(it),
 		tier: null,
 		rank: it.rank,
-		icon: new URL(portrait(it.legend), origin).href,
+		icon: new URL(b.icon, origin).href,
 		legend: it.legend
 	};
 };
