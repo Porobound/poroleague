@@ -2,7 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { isUnlocked } from '#lib/league/holiday.ts';
 import { isPublished, published, weeksAhead } from '#lib/league/publish.ts';
 import { addDays, weekOf } from '#lib/league/time.ts';
-import { cardContext, matchCard } from '#lib/matchCard.ts';
+import { cardContext, matchCard, titlesOf } from '#lib/matchCard.ts';
 import { currentRole, playerAction } from '#lib/server/auth.ts';
 import { seasonUnlocks } from '#lib/server/holidays.ts';
 import { playerMatches } from '#lib/server/matches.ts';
@@ -29,9 +29,11 @@ export const load: PageServerLoad = async (event) => {
 	const me = list.find((e) => e.playerId === locals.user?.id);
 	// Only a signed-up player gets match rows here, so only they need the holidays read.
 	const marks = me && scheduled ? seasonUnlocks(season) : null;
+	const titles = titlesOf(list);
 	const ctx = {
 		...cardContext(season, list, locals.user?.id ?? null),
-		...(marks && { away: marks.away })
+		...(marks && { away: marks.away }),
+		titles
 	};
 	const { closed, weeks, rounds, phases, cut, cutRound } = seasonProgress(season, groups);
 	const viewer = locals.user?.id ?? null;
@@ -76,10 +78,10 @@ export const load: PageServerLoad = async (event) => {
 						? (list.find((e) => e.playerId === cut.champion)?.displayName ?? null)
 						: null,
 					myMatch: myCut?.match
-						? matchCard(
-								myCut.match,
-								cardContext(season, list, viewer, new Date(), cut.rounds.length)
-							)
+						? matchCard(myCut.match, {
+								...cardContext(season, list, viewer, new Date(), cut.rounds.length),
+								titles
+							})
 						: null
 				}
 			: null,

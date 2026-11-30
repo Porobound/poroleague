@@ -7,7 +7,7 @@ import { look } from '#lib/league/cosmetics.ts';
 import { playerStats, rankByRound } from '#lib/league/playerStats.ts';
 import { isPublished, published } from '#lib/league/publish.ts';
 import { leagueDate, reportingClosed } from '#lib/league/time.ts';
-import { cardContext, matchCard } from '#lib/matchCard.ts';
+import { cardContext, matchCard, titlesOf } from '#lib/matchCard.ts';
 import { careerAchievements, showcase } from '#lib/server/achievements.ts';
 import { organizerAction, playerAction } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.ts';
@@ -52,7 +52,12 @@ export const load: PageServerLoad = ({ params, locals }) => {
 	const player = list.find((e) => e.playerId === params.id) ?? error(404, 'Player not found');
 	const hs = seasonHolidays(season.id);
 	const { unlocked, away, revoked } = seasonUnlocks(season, hs);
-	const ctx = { ...cardContext(season, list, locals.user?.id ?? null), away, revoked };
+	const ctx = {
+		...cardContext(season, list, locals.user?.id ?? null),
+		away,
+		revoked,
+		titles: titlesOf(list)
+	};
 	const theirs = playerMatches(season.id, player.playerId);
 	const ms = published(theirs, season.publishedRound);
 	const counted = legendMatches(ms, ctx.dropped);
