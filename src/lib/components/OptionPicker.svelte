@@ -26,16 +26,22 @@
 	let js = $state(false);
 	let open = $state(false);
 	let q = $state('');
+	let btn = $state<HTMLButtonElement>();
 	$effect(() => {
 		js = true;
 	});
 	const needle = $derived(q.trim().toLowerCase());
 	const shown = $derived(options.filter((o) => o.label.toLowerCase().includes(needle)));
 	const current = $derived(options.find((o) => o.value === value) ?? NONE);
-	const pick = (v: string) => {
-		value = v;
+	// Closing hands focus back to the picker's button, so the keyboard user stays in place.
+	const close = () => {
 		open = false;
 		q = '';
+		btn?.focus();
+	};
+	const pick = (v: string) => {
+		value = v;
+		close();
 	};
 </script>
 
@@ -79,10 +85,11 @@
 	<div
 		class={['pb-picker', open && 'is-open']}
 		role="presentation"
-		onkeydown={(e) => e.key === 'Escape' && (open = false)}
+		onkeydown={(e) => e.key === 'Escape' && open && close()}
 	>
 		<span class="pb-picker-k" id="pk-{name}-l">{label}</span>
 		<button
+			bind:this={btn}
 			type="button"
 			class="pb-picker-btn"
 			aria-haspopup="listbox"

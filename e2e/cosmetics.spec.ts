@@ -27,6 +27,13 @@ test('the owner equips a title and badge, sees them on both pages, and clears on
 	await form.getByRole('button', { name: /^Title / }).click();
 	await expect(form.getByRole('option')).toHaveText([/None/, /Lucky/, /First Blood/]);
 	await form.getByRole('option', { name: 'Lucky', exact: true }).click();
+	// Closing the list, by a pick or by Escape, hands focus back to its button.
+	const titleBtn = form.getByRole('button', { name: /^Title / });
+	await expect(titleBtn).toBeFocused();
+	await page.keyboard.press('Enter');
+	await page.keyboard.press('Escape');
+	await expect(form.getByRole('option')).toHaveCount(0);
+	await expect(titleBtn).toBeFocused();
 	await pick('Badge', 'First Blood');
 	await expect(form.getByRole('img', { name: /^Badge: First Blood/ })).toBeVisible(); // live preview
 	await form.getByRole('button', { name: 'Save' }).click();
@@ -40,7 +47,12 @@ test('the owner equips a title and badge, sees them on both pages, and clears on
 		await head
 			.getByRole('button', { name: 'Badge: First Blood. Win the first game of a match.' })
 			.click();
-		await expect(page.getByText('Win the first game of a match.').last()).toBeVisible(); // the tooltip, on <body>
+		const tip = page.getByText('Win the first game of a match.');
+		await expect(tip.last()).toBeVisible(); // the tooltip, on <body>
+		// Escape closes it.
+		const open = await tip.count();
+		await page.keyboard.press('Escape');
+		await expect(tip).toHaveCount(open - 1);
 	}
 
 	await page.goto(`/players/${me}`);
