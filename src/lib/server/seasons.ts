@@ -149,9 +149,9 @@ export function setStatus(id: number, status: SeasonStatus) {
 	db.update(seasons).set({ status }).where(eq(seasons.id, id)).run();
 }
 
-// With the mastery ranks of the players who wear a legend (withMastery), so every page and the API
-// can draw cosmetics from the list.
-export function seasonEntries(seasonId: number) {
+// `cosmetics`: with the mastery ranks of the players who wear a legend (withMastery), for the
+// pages and API lists that draw a title or badge. Everyone else skips that read.
+export function seasonEntries(seasonId: number, { cosmetics = false } = {}) {
 	const list = db
 		.select({
 			playerId: players.id,
@@ -169,7 +169,7 @@ export function seasonEntries(seasonId: number) {
 		.where(eq(entries.seasonId, seasonId))
 		.orderBy(asc(players.displayName))
 		.all();
-	return withMastery(list);
+	return withMastery(list, cosmetics);
 }
 
 export type SeasonEntry = ReturnType<typeof seasonEntries>[number];

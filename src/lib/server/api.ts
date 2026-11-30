@@ -87,7 +87,7 @@ export const seasonList = () =>
 		.map(summary);
 
 const people = (seasonId: number, origin: string) => {
-	const list = seasonEntries(seasonId);
+	const list = seasonEntries(seasonId, { cosmetics: true });
 	const by = new Map(list.map((e) => [e.playerId, e]));
 	const ref = (id: string) =>
 		playerRef(

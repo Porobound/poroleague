@@ -7,7 +7,7 @@ import {
 	type Picks,
 	type Slot
 } from '#lib/league/cosmetics.ts';
-import { isMasteryId } from '#lib/league/mastery.ts';
+import { isMasteryId, type Ranks } from '#lib/league/mastery.ts';
 import { masteryRanks } from '#lib/server/achievements.ts';
 import { db } from '#lib/server/db/index.ts';
 import { playerAchievements, players } from '#lib/server/db/schema.ts';
@@ -25,8 +25,13 @@ export const ownedAchievements = (playerId: string) =>
 export const ranksOf = (playerId: string) => masteryRanks(db, [playerId]).get(playerId)!;
 
 // Adds the mastery ranks that look() needs, in one batched read for the players who wear a legend;
-// the rest read nothing.
-export function withMastery<T extends Equipped & { playerId: string }>(list: T[]) {
+// the rest read nothing. `read` false hands the list back as it is, for callers that draw no
+// cosmetics.
+export function withMastery<T extends Equipped & { playerId: string }>(
+	list: T[],
+	read = true
+): (T & { mastery?: Ranks })[] {
+	if (!read) return list;
 	const wear = list.filter(
 		(e) => isMasteryId(e.titleAchievement) || isMasteryId(e.badgeAchievement)
 	);

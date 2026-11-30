@@ -317,7 +317,8 @@ describe('mastery', () => {
 		jinx(3);
 		equip('p1', { title: null, badge: 'mastery:jinx' });
 		const s = db.select().from(seasons).get()!;
-		const list = seasonEntries(s.id);
+		expect(seasonEntries(s.id).some((e) => e.mastery)).toBe(false); // opt-in
+		const list = seasonEntries(s.id, { cosmetics: true });
 		expect(list.find((e) => e.playerId === 'p1')!.mastery).toEqual({ Jinx: 'bronze' });
 		expect(list.filter((e) => e.mastery).map((e) => e.playerId)).toEqual(['p1']);
 		const rows = groupStandings(s, list)[0].rows;
@@ -350,7 +351,9 @@ describe('mastery', () => {
 		equip('p1', { title: 'mastery:jinx', badge: 'mastery:jinx' });
 		const s = db.select().from(seasons).get()!;
 		const badge = () =>
-			groupStandings(s, seasonEntries(s.id))[0].rows.find((r) => r.playerId === 'p1')!.badge;
+			groupStandings(s, seasonEntries(s.id, { cosmetics: true }))[0].rows.find(
+				(r) => r.playerId === 'p1'
+			)!.badge;
 		db.update(matches).set({ p1Legend: 'Vi' }).where(eq(matches.id, ms[0].id)).run();
 		expect(badge()).toBeNull();
 		expect(slots('p1')).toEqual(['mastery:jinx', 'mastery:jinx']);

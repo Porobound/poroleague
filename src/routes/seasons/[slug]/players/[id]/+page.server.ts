@@ -48,7 +48,7 @@ const MAX_REQUESTS_A_DAY = 5;
 
 export const load: PageServerLoad = ({ params, locals }) => {
 	const season = publicSeason(params.slug, locals.user);
-	const list = seasonEntries(season.id);
+	const list = seasonEntries(season.id, { cosmetics: true });
 	const player = list.find((e) => e.playerId === params.id) ?? error(404, 'Player not found');
 	const hs = seasonHolidays(season.id);
 	const { unlocked, away, revoked } = seasonUnlocks(season, hs);
