@@ -50,11 +50,7 @@ test.beforeAll(() => {
 		'participation-trophy'
 	]);
 	// Everything equipped, with the longest title.
-	seedCosmetics(me, {
-		title: 'legend-master-yi-pg-gold',
-		badge: 'legend-master-yi-pg-gold',
-		frame: 'gold'
-	});
+	seedCosmetics(me, { title: 'participation-trophy', badge: 'participation-trophy' });
 });
 test.afterAll(() => {
 	for (const key of ['mobile', 'mobileSignup', 'mobileDraft'] as const) removeSeason(key);

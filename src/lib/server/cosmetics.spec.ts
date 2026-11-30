@@ -166,15 +166,14 @@ it('the season player page shows the same look', async () => {
 
 const FB = {
 	name: 'First Blood',
-	description: 'Win your first match.',
-	kind: 'item' as const,
+	description: 'Win the first game of a match.',
 	icon: '/achievements/items/first-blood.png',
-	tier: null
+	rank: 'bronze' as const
 };
 
 it('standings rows carry the badge, nothing else', () => {
 	inSeason();
-	equip('p1', { title: 'first-blood', badge: 'first-blood', frame: 'gold' });
+	equip('p1', { title: 'first-blood', badge: 'first-blood' });
 	const s = db.select().from(seasons).get()!;
 	const rows = groupStandings(s, seasonEntries(s.id))[0].rows;
 	expect(rows.find((r) => r.playerId === 'p1')!.badge).toEqual(FB);
@@ -210,7 +209,7 @@ describe('top cut', () => {
 		const season = db.select().from(seasons).where(eq(seasons.id, id)).get()!;
 		publishCut(season, null, 'p1');
 		earn('p1', ['first-blood']);
-		equip('p1', { title: 'first-blood', badge: 'first-blood', frame: null });
+		equip('p1', { title: 'first-blood', badge: 'first-blood' });
 		return season;
 	};
 	const ev = (slug: string) =>

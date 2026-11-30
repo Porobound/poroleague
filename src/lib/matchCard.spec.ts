@@ -212,10 +212,9 @@ describe('withBadges', () => {
 	it('adds each side its badge, leaving the card as it was', () => {
 		const FB = {
 			name: 'First Blood',
-			description: 'Win your first match.',
-			kind: 'item' as const,
+			description: 'Win the first game of a match.',
 			icon: '/achievements/items/first-blood.png',
-			tier: null
+			rank: 'bronze' as const
 		};
 		const m = match();
 		const card = matchCard(m, ctx());
