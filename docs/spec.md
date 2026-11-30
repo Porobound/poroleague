@@ -106,6 +106,7 @@ Not in UI: managing organizers (Discord role), legend list (config file), messag
 - `/admin` — organizers: season list, create season
 - `/admin/players` — organizers only: Elo leaderboard across seasons (K 32, start 1500, a level game score is a draw, margin ignored; published, reported, non-walkover matches in the order reported) with each player's best finish
 - `/players/[id]` — career: totals, season by season (linking to that season's player page), legends across seasons
+- `/players/me`, `/seasons/[slug]/players/me` — links to share, not linked from the site: a redirect to the viewer's own career page or season player page, query string kept. Logged out → login, then back to the link; not in that season → the season page; no career page yet → `/`. A draft or deleted season is a 404, as on its other pages; logged out, any slug goes to login, so none is revealed.
 - `/seasons` — archive
 - `/api` — interactive API reference (Scalar) over the OpenAPI spec
 - `/seasons/[slug]` — groups + standings. A draft is a 404 for everyone but organizers, who see this page as a preview; a draft's other pages are a 404 for all.
