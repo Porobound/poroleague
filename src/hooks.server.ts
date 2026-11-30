@@ -34,7 +34,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		: null;
 	event.locals.session = row ? { id: row.session.id, accessToken: row.session.accessToken } : null;
 	const theme = event.cookies.get('theme') === 'light' ? 'light' : 'dark';
-	// A viewer's own choice to see plain names: CSS hides titles, badges and frames (app.css).
+	// A viewer's own choice to see plain names: CSS hides titles and badges (app.css).
 	event.locals.plain = event.cookies.get('cosmetics') === 'off';
 	const cosmetics = event.locals.plain ? 'off' : 'on';
 	return resolve(event, {
