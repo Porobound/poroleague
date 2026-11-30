@@ -56,9 +56,12 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 };
 
 export const actions: Actions = {
-	// Anyone, logged in or not, flips whether they see cosmetics at all. Read in hooks.server.ts.
-	cosmetics: ({ cookies, url }) => {
-		if (cookies.get('cosmetics') === 'off') cookies.delete('cosmetics', { path: '/' });
+	// Anyone, logged in or not, chooses whether they see cosmetics at all. Read in hooks.server.ts.
+	// The form names the state it wants, so a stale page or a double submit can't flip it back.
+	cosmetics: async ({ cookies, request, url }) => {
+		const value = (await request.formData()).get('value');
+		if (value !== 'on' && value !== 'off') return fail(400);
+		if (value === 'on') cookies.delete('cosmetics', { path: '/' });
 		else
 			cookies.set('cosmetics', 'off', {
 				path: '/',
@@ -66,7 +69,10 @@ export const actions: Actions = {
 				sameSite: 'lax',
 				httpOnly: true
 			});
-		redirect(303, url.pathname);
+		// Back to the same view: ?customize, the tab, sort and page survive, the action key doesn't.
+		const q = new URLSearchParams(url.search);
+		for (const k of [...q.keys()]) if (k.startsWith('/')) q.delete(k);
+		redirect(303, url.pathname + (q.size ? `?${q}` : ''));
 	},
 	// The owner equips earned achievements. Not a result change: no audit row.
 	customize: async (event) => {

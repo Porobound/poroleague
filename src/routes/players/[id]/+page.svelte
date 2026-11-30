@@ -6,11 +6,14 @@
 	import PlayerLegends from '#lib/components/PlayerLegends.svelte';
 	import SeasonHistory from '#lib/components/SeasonHistory.svelte';
 	import { pct } from '#lib/format.ts';
+	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	const { player, totals } = $derived(data);
 	const n = $derived(data.history.length);
+	// The switch posts to this same view, so its redirect can keep the query.
+	const prefAction = $derived(`${page.url.search ? `${page.url.search}&` : '?'}/cosmetics`);
 </script>
 
 <svelte:head>
@@ -97,7 +100,8 @@
 	/>
 
 	<!-- A viewer's own choice, kept in a cookie: it needs no account and no JavaScript. -->
-	<form method="POST" action="?/cosmetics" class="muted small cos-pref">
+	<form method="POST" action={prefAction} class="muted small cos-pref">
+		<input type="hidden" name="value" value={data.plain ? 'on' : 'off'} />
 		{#if data.plain}
 			<span>Titles and badges are hidden for you on every page.</span>
 			<button class="pb-btn pb-btn-ghost pb-btn-sm">Show them again</button>

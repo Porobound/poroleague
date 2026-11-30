@@ -240,3 +240,57 @@ describe('top cut', () => {
 		expect(JSON.stringify(d)).not.toContain('first-blood.png');
 	});
 });
+
+describe('the cosmetics switch', () => {
+	// The jar starts as `cookie`; the action sets exactly what the button names, whatever it held.
+	const send = async (value: string | null, cookie?: string) => {
+		const jar = new Map(cookie ? [['cosmetics', cookie]] : []);
+		const cookies = {
+			get: (k: string) => jar.get(k),
+			set: (k: string, v: string) => jar.set(k, v),
+			delete: (k: string) => jar.delete(k)
+		};
+		const url = new URL('http://localhost/players/p1?customize&tab=mastery&/cosmetics');
+		const body = new FormData();
+		if (value !== null) body.set('value', value);
+		const event = {
+			params: { id: 'p1' },
+			url,
+			cookies,
+			request: new Request(url, { method: 'POST', body })
+		};
+		try {
+			const r = (await careerActions.cosmetics!(event as never)) as { status: number };
+			return { jar, status: r.status, location: null };
+		} catch (e) {
+			if (!isRedirect(e)) throw e;
+			return { jar, status: e.status, location: e.location };
+		}
+	};
+
+	it('hiding twice (a stale page, a double submit) stays hidden', async () => {
+		const first = await send('off');
+		expect(first.jar.get('cosmetics')).toBe('off');
+		const again = await send('off', 'off');
+		expect(again.jar.get('cosmetics')).toBe('off');
+	});
+
+	it('showing twice stays shown', async () => {
+		expect((await send('on', 'off')).jar.has('cosmetics')).toBe(false);
+		expect((await send('on')).jar.has('cosmetics')).toBe(false);
+	});
+
+	it('refuses anything but on or off, changing nothing', async () => {
+		for (const v of [null, '', 'toggle']) {
+			const r = await send(v, 'off');
+			expect(r.status).toBe(400);
+			expect(r.jar.get('cosmetics')).toBe('off');
+		}
+	});
+
+	it('goes back to the same page, query and all', async () => {
+		const r = await send('off');
+		expect(r.status).toBe(303);
+		expect(r.location).toBe('/players/p1?customize=&tab=mastery');
+	});
+});
