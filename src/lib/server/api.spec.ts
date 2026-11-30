@@ -613,7 +613,7 @@ describe('GET /api/v1/players/:id', () => {
 		const firstBlood = {
 			id: 'first-blood',
 			name: 'First Blood',
-			title: 'First Blood',
+			title: null, // gives no title
 			tier: null,
 			rank: 'bronze',
 			icon: 'http://localhost/achievements/items/first-blood.png'
@@ -627,7 +627,7 @@ describe('GET /api/v1/players/:id', () => {
 				{
 					id: 'dice-bronze',
 					name: 'Lucky',
-					title: 'Lucky',
+					title: 'Lucky Roller',
 					tier: 'bronze',
 					rank: 'bronze',
 					icon: 'http://localhost/achievements/glyphs/dice.svg',

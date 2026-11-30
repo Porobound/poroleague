@@ -37,7 +37,7 @@ export const apiSeason = (slug: string) => {
 export const achievementDto = (a: Achievement, origin: string) => ({
 	id: a.id,
 	name: a.name,
-	title: a.title,
+	title: a.title ?? null,
 	tier: a.tier,
 	rank: a.rank,
 	icon: new URL(a.icon, origin).href
