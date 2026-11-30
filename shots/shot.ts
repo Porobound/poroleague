@@ -60,6 +60,8 @@ export async function shot(
 		// A viewport as tall as the page, so the phone's fixed tab bar sits at the end, not over content.
 		const height = await page.evaluate(() => document.documentElement.scrollHeight);
 		await page.setViewportSize({ width: viewport.width, height });
+		// Lazy images below the fold load after the resize; shot mid-decode they resample differently.
+		await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
 		await page.screenshot({
 			path: `.shots/${view}/${name}.png`,
 			fullPage: true,
