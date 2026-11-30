@@ -572,14 +572,15 @@ describe('GET /api/v1/players/:id', () => {
 		seedPlayers(1);
 		seedEntries(seedSeason({ status: 'play' }).id, ['p1']);
 		earn('p1', 'first-blood', 1);
-		earn('p1', 'legend-ahri-bronze', 5);
-		earn('p1', 'legend-renamed-bronze', 9); // no longer in the list: left out
+		earn('p1', 'dice-bronze', 5);
+		earn('p1', 'renamed-bronze', 9); // no longer in the list: left out
 		db.update(players).set({ badgeAchievement: 'first-blood' }).where(eq(players.id, 'p1')).run();
 		const firstBlood = {
 			id: 'first-blood',
 			name: 'First Blood',
 			title: 'First Blood',
 			tier: null,
+			rank: 'bronze',
 			icon: 'http://localhost/achievements/items/first-blood.png'
 		};
 		const { status, body } = await player('p1');
@@ -589,11 +590,12 @@ describe('GET /api/v1/players/:id', () => {
 			badge: firstBlood,
 			achievements: [
 				{
-					id: 'legend-ahri-bronze',
-					name: 'Ahri Player',
-					title: 'Ahri Player',
+					id: 'dice-bronze',
+					name: 'Lucky',
+					title: 'Lucky',
 					tier: 'bronze',
-					icon: 'http://localhost/achievements/champions/ahri.png',
+					rank: 'bronze',
+					icon: 'http://localhost/achievements/glyphs/dice.svg',
 					unlockedAt: D(5).toISOString()
 				},
 				{ ...firstBlood, unlockedAt: D(1).toISOString() }
@@ -619,7 +621,7 @@ describe('GET /api/v1/players/:id', () => {
 		expect((await player('p1')).body.achievements).toEqual([]);
 		publishWeek(s.id, 2, [2, 2], 'org');
 		const ids = (await player('p1')).body.achievements.map((a: { id: string }) => a.id);
-		expect(ids).toContain('first-blood');
+		expect(ids).toContain('on-the-board');
 	});
 
 	it('keeps an erased player’s achievements but no cosmetics', async () => {
@@ -629,7 +631,7 @@ describe('GET /api/v1/players/:id', () => {
 		db.update(players).set({ titleAchievement: 'champion' }).where(eq(players.id, 'p1')).run();
 		erasePlayer('p1', 'p2');
 		const { body } = await player('p1');
-		expect(body).toMatchObject({ former: true, title: null, badge: null, frame: null });
+		expect(body).toMatchObject({ former: true, title: null, badge: null });
 		expect(body.achievements.map((a: { id: string }) => a.id)).toEqual(['champion']);
 	});
 });

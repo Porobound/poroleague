@@ -239,8 +239,7 @@ export function playerDetail(id: string, origin: string) {
 			displayName: players.displayName,
 			former: former(),
 			titleAchievement: players.titleAchievement,
-			badgeAchievement: players.badgeAchievement,
-			frameTier: players.frameTier
+			badgeAchievement: players.badgeAchievement
 		})
 		.from(players)
 		.where(eq(players.id, id))

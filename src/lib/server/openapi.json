@@ -621,23 +621,24 @@
 				"type": "object",
 				"description": "An achievement the player earned. Earned once, never taken away.",
 				"additionalProperties": false,
-				"required": ["id", "name", "title", "tier", "icon", "unlockedAt"],
+				"required": ["id", "name", "title", "tier", "rank", "icon", "unlockedAt"],
 				"properties": {
-					"id": { "type": "string", "examples": ["legend-ahri-player"] },
-					"name": { "type": "string", "examples": ["Ahri Player"] },
+					"id": { "type": "string", "examples": ["dice-bronze"] },
+					"name": { "type": "string", "examples": ["Lucky"] },
 					"title": {
 						"type": "string",
 						"description": "Its title text, if equipped as one.",
-						"examples": ["Ahri Player"]
+						"examples": ["Lucky"]
 					},
 					"tier": {
 						"oneOf": [{ "$ref": "#/components/schemas/Tier" }, { "type": "null" }],
 						"description": "`null` for a one-off achievement."
 					},
+					"rank": { "$ref": "#/components/schemas/Rank" },
 					"icon": {
 						"type": "string",
 						"format": "uri",
-						"description": "Absolute URL of the icon (PNG)."
+						"description": "Absolute URL of the icon (PNG or SVG)."
 					},
 					"unlockedAt": {
 						"type": "string",
@@ -649,7 +650,7 @@
 			"PlayerDetail": {
 				"type": "object",
 				"additionalProperties": false,
-				"required": ["id", "name", "former", "title", "badge", "frame", "achievements"],
+				"required": ["id", "name", "former", "title", "badge", "achievements"],
 				"properties": {
 					"id": { "type": "string", "examples": ["k3x9"] },
 					"name": { "type": "string", "examples": ["Alice"] },
@@ -661,10 +662,6 @@
 					"badge": {
 						"oneOf": [{ "$ref": "#/components/schemas/Achievement" }, { "type": "null" }],
 						"description": "Equipped badge."
-					},
-					"frame": {
-						"oneOf": [{ "$ref": "#/components/schemas/Tier" }, { "type": "null" }],
-						"description": "Equipped avatar frame: draw a ring in this tier's colour. `null` if none."
 					},
 					"achievements": {
 						"type": "array",
