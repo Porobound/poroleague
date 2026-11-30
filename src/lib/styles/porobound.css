@@ -340,6 +340,9 @@
 	text-transform: uppercase;
 	color: var(--ink-muted);
 }
+.pb-field[hidden] {
+	display: none;
+}
 .pb-input {
 	font: 400 15px/20px var(--font-sans);
 	letter-spacing: 0;
