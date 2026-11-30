@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { ACHIEVEMENTS } from '#lib/league/achievements.ts';
-import { choices, look, picks, type Slot } from '#lib/league/cosmetics.ts';
+import { choices, look, picks, SLOTS } from '#lib/league/cosmetics.ts';
 import { legendMatches, playerLegends } from '#lib/league/legendStats.ts';
 import { careerAchievements } from '#lib/server/achievements.ts';
 import { playerAction } from '#lib/server/auth.ts';
@@ -80,8 +80,12 @@ export const actions: Actions = {
 		if (user.id !== event.params.id)
 			return fail(403, { customizeError: 'You can only customize your own profile.' });
 		const form = await event.request.formData();
-		const pick = (k: Slot) => String(form.get(k) ?? '') || null;
-		const bad = equip(user.id, { title: pick('title'), badge: pick('badge') });
+		// A field the form didn't send leaves its slot alone; an empty one means None.
+		const given = SLOTS.filter((k) => form.has(k));
+		const bad = equip(
+			user.id,
+			Object.fromEntries(given.map((k) => [k, String(form.get(k)) || null]))
+		);
 		if (bad) return fail(400, { customizeError: `You haven’t earned that ${bad}.` });
 		return { message: 'Profile updated. Your badge shows in standings and the bracket.' };
 	}

@@ -90,6 +90,15 @@ const inSeason = () => {
 };
 
 describe('career page', () => {
+	it('a missing field leaves its slot alone; an empty one clears it', async () => {
+		inSeason();
+		await customize('p1', as('p1'), { title: 'champion', badge: 'first-blood' });
+		await customize('p1', as('p1'), {}); // a post that names neither slot
+		expect(slots('p1')).toEqual(['champion', 'first-blood']);
+		await customize('p1', as('p1'), { title: '' });
+		expect(slots('p1')).toEqual([null, 'first-blood']);
+	});
+
 	it('the owner equips, and everyone sees the look', async () => {
 		inSeason();
 		expect(

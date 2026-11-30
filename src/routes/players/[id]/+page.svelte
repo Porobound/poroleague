@@ -13,7 +13,12 @@
 	const { player, totals } = $derived(data);
 	const n = $derived(data.history.length);
 	// The switch posts to this same view, so its redirect can keep the query.
-	const prefAction = $derived(`${page.url.search ? `${page.url.search}&` : '?'}/cosmetics`);
+	// Any other action key (?/customize after a save) is dropped: SvelteKit runs the first one.
+	const prefAction = $derived.by(() => {
+		const q = new URLSearchParams(page.url.search);
+		for (const k of [...q.keys()]) if (k.startsWith('/')) q.delete(k);
+		return `?${q.size ? `${q}&` : ''}/cosmetics`;
+	});
 </script>
 
 <svelte:head>

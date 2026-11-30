@@ -143,3 +143,27 @@ test("another player can't customize someone else's profile", async ({ browser }
 	await page.goto(`/players/${me}`);
 	await expect(page.getByRole('region', { name }).getByText(/^Champion · /)).toHaveCount(0);
 });
+
+// Saving Customize leaves the page at ?/customize; the switch there must not re-run that action.
+test('hiding right after a save keeps the picks and hides them', async ({ browser }) => {
+	const page = await browser.newPage(as(me));
+	await page.goto(`/players/${me}?customize`);
+	const form = page.getByRole('form', { name: 'Customize your profile' });
+	await form.getByRole('button', { name: /^Title / }).click();
+	await form.getByRole('option', { name: 'Lucky', exact: true }).click();
+	await form.getByRole('button', { name: /^Badge / }).click();
+	await form.getByRole('option', { name: 'First Blood', exact: true }).click();
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByRole('status').first()).toContainText('Profile updated');
+	expect(new URL(page.url()).search).toBe('?/customize');
+
+	await page.getByRole('button', { name: 'Hide titles and badges' }).click();
+	await expect(page.getByRole('button', { name: 'Show them again' })).toBeVisible();
+	const cookies = await page.context().cookies();
+	expect(cookies.find((c) => c.name === 'cosmetics')?.value).toBe('off');
+
+	await page.getByRole('button', { name: 'Show them again' }).click();
+	const head = page.getByRole('region', { name });
+	await expect(head.getByText(/^Lucky · /)).toBeVisible();
+	await expect(head.getByRole('button', { name: /^Badge: First Blood/ })).toBeVisible();
+});
