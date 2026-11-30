@@ -3,7 +3,8 @@
 	import type { Rank } from '#lib/league/ranks.ts';
 
 	// A medal that says what it is: its name and requirement show in a tooltip on hover, keyboard
-	// focus or tap. Without JavaScript it keeps a native title.
+	// focus or tap. A click, tap or Enter toggles it, Escape closes it. Without JavaScript it keeps a
+	// native title.
 	let {
 		what,
 		name,
@@ -20,8 +21,8 @@
 		size?: number;
 	} = $props();
 	let el = $state<HTMLElement>();
-	let hover = $state(false);
-	let pinned = $state(false);
+	let hover = $state(false); // a mouse over it
+	let open = $state(false); // keyboard focus, a click or a tap
 	let js = $state(false);
 	const label = $derived(`${what}: ${name}. ${description}`);
 	$effect(() => {
@@ -30,7 +31,7 @@
 
 	// The tooltip lives on <body>, so a panel that clips can't cut it off.
 	$effect(() => {
-		if (!el || !(hover || pinned)) return;
+		if (!el || !(hover || open)) return;
 		const at = el;
 		const tip = document.createElement('div');
 		tip.className = 'pb-flair-tip';
@@ -54,11 +55,16 @@
 			tip.style.top = `${Math.round(above >= 8 ? above : r.bottom + 8)}px`;
 		};
 		place();
+		const esc = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') hover = open = false;
+		};
 		window.addEventListener('scroll', place, true);
 		window.addEventListener('resize', place);
+		window.addEventListener('keydown', esc);
 		return () => {
 			window.removeEventListener('scroll', place, true);
 			window.removeEventListener('resize', place);
+			window.removeEventListener('keydown', esc);
 			tip.remove();
 		};
 	});
@@ -68,13 +74,13 @@
 	bind:this={el}
 	type="button"
 	aria-label={label}
-	aria-expanded={hover || pinned}
 	title={js ? undefined : label}
-	onmouseenter={() => (hover = true)}
-	onmouseleave={() => (hover = false)}
-	onfocus={() => (hover = true)}
-	onblur={() => (hover = pinned = false)}
-	onclick={() => (pinned = !pinned)}><Medal {icon} {rank} {size} /></button
+	onpointerenter={(e) => (hover = e.pointerType === 'mouse')}
+	onpointerleave={() => (hover = false)}
+	onfocus={() => (open = el?.matches(':focus-visible') ?? false)}
+	onblur={() => (hover = open = false)}
+	onclick={() => (open ? (hover = open = false) : (open = true))}
+	><Medal {icon} {rank} {size} /></button
 >
 
 <style>
