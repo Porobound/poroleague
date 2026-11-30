@@ -26,8 +26,7 @@ const ref = (id: string, name: string, former = false) => ({
 	name,
 	former,
 	title: null,
-	badge: null,
-	frame: null
+	badge: null
 });
 const season = (slug: string) => call(seasonGet, { slug });
 
@@ -509,12 +508,13 @@ describe('GET /api/v1/seasons/:slug/legends', () => {
 });
 
 describe('cosmetics on player objects', () => {
-	const AHRI = {
-		id: 'legend-ahri-gold',
-		name: 'Ahri Master',
-		title: 'Ahri Master',
-		tier: 'gold',
-		icon: 'http://localhost/achievements/champions/ahri.png'
+	const CHAMPION = {
+		id: 'champion',
+		name: 'Champion',
+		title: 'Champion',
+		tier: null,
+		rank: 'challenger',
+		icon: 'http://localhost/achievements/items/champion.png'
 	};
 	beforeEach(() => {
 		seedPlayers(2);
@@ -523,17 +523,16 @@ describe('cosmetics on player objects', () => {
 		seedMatch({ seasonId: s.id, group: 1, round: 1, p1Id: 'p1', p2Id: 'p2' });
 		db.update(players)
 			.set({
-				titleAchievement: 'legend-ahri-gold',
-				badgeAchievement: 'legend-renamed-gold',
-				frameTier: 'silver'
+				titleAchievement: 'champion',
+				badgeAchievement: 'renamed-gold'
 			})
 			.where(eq(players.id, 'p1'))
 			.run();
 	});
 
-	it('every endpoint sends the equipped title, badge and frame, icons absolute', async () => {
+	it('every endpoint sends the equipped title and badge, icons absolute', async () => {
 		const { body } = await season('s1');
-		const p1 = { ...ref('p1', 'Player 1'), title: AHRI, frame: 'silver' };
+		const p1 = { ...ref('p1', 'Player 1'), title: CHAMPION };
 		expect(body.players[0]).toEqual({ ...p1, group: 1, dropped: false });
 		const row = body.groups[0].standings.find(
 			(r: { player: { id: string } }) => r.player.id === 'p1'
@@ -545,6 +544,6 @@ describe('cosmetics on player objects', () => {
 
 	it('an unknown equipped id is null, like on the site', async () => {
 		const { body } = await season('s1');
-		expect(body.players[0].badge).toBeNull(); // legend-renamed-gold isn't in the list
+		expect(body.players[0].badge).toBeNull(); // renamed-gold isn't in the list
 	});
 });

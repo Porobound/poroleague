@@ -148,8 +148,7 @@ describe('responses match the spec', () => {
 		db.update(players)
 			.set({
 				titleAchievement: 'first-blood',
-				badgeAchievement: 'champion',
-				frameTier: 'gold'
+				badgeAchievement: 'champion'
 			})
 			.where(eq(players.id, 'p1'))
 			.run();
