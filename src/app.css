@@ -1154,6 +1154,11 @@ html {
 	}
 }
 
+/* A viewer who chose plain names (the cosmetics cookie, hooks.server.ts) sees no title on any page;
+   porobound.css hides the badge. The owner's Customize preview keeps both. */
+[data-cosmetics='off'] .cos:not(.cz *) {
+	display: none;
+}
 /* Equipped title: plain text, a step above the muted line it sits in. */
 .cos-title {
 	color: var(--ink);

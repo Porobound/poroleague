@@ -151,6 +151,7 @@ Players show off what they earned. Rules are pure, in `src/lib/league/cosmetics.
 - **Model:** `players.title_achievement` and `badge_achievement` hold achievement ids (no FK: ids are code). An id no longer in the list draws nothing.
 - **Equipping:** owner only, from **Customize profile** on their career page (`?customize` opens it), with a live preview. The fields are native selects listing only what they earned, highest rank first; with JavaScript a picker with medals and a filter stands in for them. The server saves both slots or neither: each must be an achievement the player owns. Anyone else gets 403. No audit row (not a result change), no organizer moderation. Achievements are never revoked, so equipped items stay valid.
 - **Where:** career and season player page headers show badge and title. Season standings, the top-cut bracket and the top cut's match rows on phones show the badge only. Everything else (schedule, match, audit, admin, leaderboard) shows plain names, and so do Discord posts. The API sends both on every player object.
+- **Opting out:** anyone, logged in or not, can hide every title and badge for themselves with the switch at the foot of a career page. It is a `cosmetics=off` cookie read on the server (like the theme), and CSS does the hiding, so nothing flashes and no page changes what it loads. The owner's Customize preview still shows their picks.
 - Name and avatar stay synced from Discord; login never touches cosmetics.
 - Erasure clears both; a former player shows a plain name.
 
