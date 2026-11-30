@@ -92,16 +92,14 @@ describe('erasePlayer', () => {
 		db.update(players)
 			.set({
 				titleAchievement: 'first-blood',
-				badgeAchievement: 'first-blood',
-				frameTier: 'bronze'
+				badgeAchievement: 'first-blood'
 			})
 			.where(eq(players.id, 'p1'))
 			.run();
 		erasePlayer('p1', ORG);
 		expect(player('p1')).toMatchObject({
 			titleAchievement: null,
-			badgeAchievement: null,
-			frameTier: null
+			badgeAchievement: null
 		});
 	});
 

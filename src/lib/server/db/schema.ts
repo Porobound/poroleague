@@ -13,10 +13,9 @@ export const players = sqliteTable('players', {
 	displayName: text('display_name').notNull(),
 	avatar: text('avatar'),
 	erasedAt: integer('erased_at', { mode: 'timestamp' }),
-	// Equipped cosmetics (#143): two achievement ids the player earned, and a tier for the frame.
+	// Equipped cosmetics (#143): achievement ids the player earned.
 	titleAchievement: text('title_achievement'),
-	badgeAchievement: text('badge_achievement'),
-	frameTier: text('frame_tier')
+	badgeAchievement: text('badge_achievement')
 });
 
 // The one test for an erased player, as a column for selects.

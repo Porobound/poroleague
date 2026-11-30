@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "36d21296-dde4-4281-a4eb-43c96fe60ff9",
+  "id": "4d72215f-5365-41d9-b6f1-11b5b78ce819",
   "prevId": "d8a277e5-ce7e-4dff-bd1a-458a3408f2ed",
   "tables": {
     "audit": {
@@ -759,13 +759,6 @@
         },
         "badge_achievement": {
           "name": "badge_achievement",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "frame_tier": {
-          "name": "frame_tier",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

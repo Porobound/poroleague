@@ -45,8 +45,7 @@ export function erasePlayer(playerId: string, actorId: string) {
 				discordId: null,
 				erasedAt: new Date(),
 				titleAchievement: null,
-				badgeAchievement: null,
-				frameTier: null
+				badgeAchievement: null
 			})
 			.where(eq(players.id, playerId))
 			.run();
