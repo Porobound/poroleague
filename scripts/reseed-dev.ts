@@ -12,6 +12,7 @@
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { ACHIEVEMENTS } from '#lib/league/achievements.ts';
+import { item, titleText } from '#lib/league/cosmetics.ts';
 import { drawBracket } from '#lib/league/bracket.ts';
 import { LEGENDS } from '#lib/legends.ts';
 import { roundRobin } from '#lib/league/roundRobin.ts';
@@ -557,9 +558,11 @@ const none = db
 console.log('Players with none:', none.n);
 
 // Cosmetics: most fake players equip something they earned (an achievement or a legend they hold a
-// mastery rank in), some nothing; the player with the most achievements also gets the longest
-// title, for header wrapping at 390 px.
-const LONGEST = ACHIEVEMENTS.reduce((a, b) => (b.title.length > a.title.length ? b : a));
+// mastery rank in), some nothing, a title only from what gives one; the player with the most
+// achievements also gets the longest title, for header wrapping at 390 px.
+const LONGEST = ACHIEVEMENTS.reduce((a, b) =>
+	(b.title?.length ?? 0) > (a.title?.length ?? 0) ? b : a
+);
 const earnedBy = db.prepare(
 	'select achievement_id id from player_achievements where player_id = ?'
 );
@@ -580,7 +583,11 @@ for (const { id } of fakes) {
 	];
 	if (!mine.length || rand() < 0.25) continue;
 	const maybe = (l: string[]) => (l.length && rand() < 0.8 ? pick(l) : null);
-	setLook.run(maybe(mine), maybe(mine), id);
+	const titled = mine.filter((m) => {
+		const it = item(m, ranked.get(id));
+		return !!it && !!titleText(it);
+	});
+	setLook.run(maybe(titled), maybe(mine), id);
 }
 const top = db
 	.prepare(
