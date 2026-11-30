@@ -385,6 +385,30 @@ html {
 .standings {
 	overflow-x: auto;
 }
+/* Season page: the viewer's order of the standings columns, moved one place at a time. */
+.column-order:not([hidden]) {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.column-order li {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px;
+	background: var(--surface-raised);
+	border: 1px solid var(--line);
+	border-radius: var(--radius-md);
+}
+.column-order abbr {
+	min-width: 4ch;
+	text-align: center;
+	text-decoration: none;
+	font: 600 13px/20px var(--font-mono);
+}
 .toolbar {
 	display: flex;
 	flex-wrap: wrap;
@@ -913,6 +937,11 @@ html {
 	}
 	.standings .pb-table .pb-opt {
 		display: none;
+	}
+	.column-order .pb-btn {
+		min-width: 44px;
+		min-height: 44px;
+		justify-content: center;
 	}
 	.standings .pb-table {
 		font-size: 14px;

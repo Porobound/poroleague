@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import ConfirmButton from '#lib/components/ConfirmButton.svelte';
@@ -7,6 +8,13 @@
 	import PhaseBar from '#lib/components/PhaseBar.svelte';
 	import { date, day, tzName } from '#lib/format.ts';
 	import { groupName, signupInfo, STATUS_LABEL } from '#lib/season.ts';
+	import {
+		COLUMN_LABEL,
+		COLUMNS_COOKIE,
+		columnsCookie,
+		moveColumn,
+		type Column
+	} from '#lib/standingsColumns.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -22,6 +30,21 @@
 		!data.pending && data.myWeek.length > 0 && data.myWeek.every((c) => c.status === 'reported')
 	);
 	const aheadText = ([a, b]: [number, number]) => (a === b ? `week ${a}` : `weeks ${a}–${b}`);
+
+	let columns = $derived(data.columns);
+	let columnsOpen = $state(false);
+	let columnList: HTMLOListElement | undefined = $state();
+	async function move(c: Column, by: -1 | 1) {
+		columns = moveColumn(columns, c, by);
+		document.cookie = `${COLUMNS_COOKIE}=${columnsCookie(columns)}; path=/; max-age=31536000; samesite=lax`;
+		// Keep focus on the column that moved, on the other button once it reaches an end.
+		await tick();
+		const [left, right] = columnList!.querySelectorAll<HTMLButtonElement>(
+			`[data-col="${c}"] button`
+		);
+		const next = by < 0 ? left : right;
+		(next.disabled ? (by < 0 ? right : left) : next).focus();
+	}
 </script>
 
 {#snippet byeNote(rounds: number[])}
@@ -300,7 +323,43 @@
 	{/if}
 
 	{#if data.groups.length}
-		<h2 class="standings-h">Groups &amp; standings</h2>
+		<div class="section-head">
+			<h2 class="standings-h">Groups &amp; standings</h2>
+			<button
+				type="button"
+				class="pb-btn pb-btn-ghost pb-btn-sm"
+				aria-expanded={columnsOpen}
+				aria-controls="column-order"
+				onclick={() => (columnsOpen = !columnsOpen)}>Columns</button
+			>
+		</div>
+		<ol
+			id="column-order"
+			class="column-order"
+			aria-label="Column order, left to right"
+			hidden={!columnsOpen}
+			bind:this={columnList}
+		>
+			{#each columns as c, i (c)}
+				<li data-col={c}>
+					<button
+						type="button"
+						class="pb-btn pb-btn-secondary pb-btn-sm"
+						aria-label="Move {COLUMN_LABEL[c].name} left"
+						disabled={i === 0}
+						onclick={() => move(c, -1)}>←</button
+					>
+					<abbr title={COLUMN_LABEL[c].name}>{COLUMN_LABEL[c].abbr}</abbr>
+					<button
+						type="button"
+						class="pb-btn pb-btn-secondary pb-btn-sm"
+						aria-label="Move {COLUMN_LABEL[c].name} right"
+						disabled={i === columns.length - 1}
+						onclick={() => move(c, 1)}>→</button
+					>
+				</li>
+			{/each}
+		</ol>
 		{#if fresh}
 			<p class="note">
 				<strong>No results yet.</strong>
@@ -334,6 +393,7 @@
 							slug={season.slug}
 							me={user?.id}
 							showTies={data.showTies}
+							{columns}
 						/>
 						{#if g.dropped.length}
 							<p class="muted small">
