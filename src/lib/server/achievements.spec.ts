@@ -113,6 +113,34 @@ describe('awardAchievements', () => {
 		expect(row('p1', 'champion')!.unlockedAt).toEqual(D(12));
 		expect(row('p2', 'top-cut')).toBeUndefined();
 	});
+
+	it('gives Finalist to both players of the last playoff round, once the top cut is finished', () => {
+		seedPlayers(4);
+		const s = seedSeason({ slug: 'f', status: 'finished', publishedRound: 9 });
+		seedEntries(s.id, ['p1', 'p2', 'p3', 'p4'], 1);
+		const playoff = (round: number, p1Id: string, p2Id: string) =>
+			seedMatch({ seasonId: s.id, stage: 'playoff', round, p1Id, p2Id, p1Games: 2, p2Games: 0 });
+		playoff(1, 'p1', 'p3');
+		playoff(1, 'p2', 'p4');
+		playoff(2, 'p1', 'p2');
+		const all = ['p1', 'p2', 'p3', 'p4'];
+		awardAchievements(db, all);
+		expect(row('p1', 'finalist')).toBeUndefined();
+		db.insert(audit)
+			.values({
+				seasonId: s.id,
+				actorId: 'p1',
+				action: 'champion',
+				after: { champion: 'p1' },
+				createdAt: D(12)
+			})
+			.run();
+		awardAchievements(db, all);
+		expect(row('p1', 'finalist')!.unlockedAt).toEqual(D(12));
+		expect(row('p2', 'finalist')!.unlockedAt).toEqual(D(12));
+		expect(row('p3', 'finalist')).toBeUndefined();
+		expect(row('p4', 'finalist')).toBeUndefined();
+	});
 });
 
 describe('backfillAchievements', () => {
@@ -208,7 +236,7 @@ describe('result writes award', () => {
 		expect(first).toHaveLength(2); // exactly one winner
 		expect(has('wooden-spoon')).toBe('p4');
 		expect(has('participation-trophy')).toBe('p4');
-		expect(has('bubble')).toHaveLength(2);
+		expect(has('bubble')).toBe(''); // no bracket published, so no line to miss
 		expect(has('one-trick')).toBe('p1,p2,p3,p4');
 		// Whoever beat the winner in the group slew the giant.
 		expect(has('giant-slayer')).not.toContain(first);
@@ -341,18 +369,24 @@ describe('careerAchievements', () => {
 		]);
 	});
 
-	it('names the season an achievement was earned in, unless it was deleted', () => {
+	it('names the season an achievement or a rank was reached in, unless it is deleted or a draft', () => {
 		seedPlayers(2);
 		const s = season('a');
+		[1, 2, 3].forEach((r) => win(s.id, r, r));
 		db.insert(playerAchievements)
 			.values({ playerId: 'p1', achievementId: 'champion', unlockedAt: D(3), seasonId: s.id })
 			.run();
 		const champion = () => careerAchievements(db, 'p1').list[0];
+		const ahri = () => careerAchievements(db, 'p1').legends.find((m) => m.legend === 'Ahri')!;
 		expect(champion()).toMatchObject({ key: 'champion', season: { slug: 'a', name: s.name } });
-		db.update(seasons)
-			.set({ deletedAt: D(4) })
-			.where(eq(seasons.id, s.id))
-			.run();
+		expect(ahri()).toMatchObject({ rank: 'bronze', season: { slug: 'a', name: s.name } });
+		const set = (values: Partial<typeof seasons.$inferInsert>) =>
+			db.update(seasons).set(values).where(eq(seasons.id, s.id)).run();
+		set({ deletedAt: D(4) });
 		expect(champion()).toMatchObject({ key: 'champion', earned: '2026-01-03', season: null });
+		set({ deletedAt: null, status: 'draft' });
+		expect(champion()).toMatchObject({ key: 'champion', earned: '2026-01-03', season: null });
+		// A draft season's matches don't count, so the rank goes with its link.
+		expect(ahri()).toMatchObject({ rank: null, season: null });
 	});
 });

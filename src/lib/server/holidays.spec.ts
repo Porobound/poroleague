@@ -94,6 +94,7 @@ function event(
 		params,
 		url,
 		locals: { user, session: user && { id: 'sess', accessToken: 'tok' } },
+		cookies: { get: () => undefined },
 		request: new Request(url, { method: 'POST', body })
 	} as never;
 }

@@ -3,6 +3,7 @@ import {
 	bracket,
 	bracketSize,
 	cutFinish,
+	cutLine,
 	drawBracket,
 	MAX_CUT,
 	matchName,
@@ -135,5 +136,20 @@ describe('names', () => {
 			'Semifinal',
 			null
 		]);
+	});
+});
+
+describe('cutLine', () => {
+	const rows = ['a', 'b', 'c', 'd'].map((playerId) => ({ playerId }));
+	const ids = (l: ReturnType<typeof cutLine>) => [l.qualifiers.map((r) => r.playerId), l.bubble];
+	it('takes the top N; the next one is the bubble', () => {
+		expect(ids(cutLine(rows, new Set(), 2))).toEqual([['a', 'b'], 'c']);
+	});
+	it('skips dropped and erased players on both sides of the line', () => {
+		expect(ids(cutLine(rows, new Set(['a', 'c']), 1))).toEqual([['b'], 'd']);
+	});
+	it('has no bubble without a cut or a player below it', () => {
+		expect(ids(cutLine(rows, new Set(), 0))).toEqual([[], null]);
+		expect(ids(cutLine(rows, new Set(), 4))).toEqual([['a', 'b', 'c', 'd'], null]);
 	});
 });

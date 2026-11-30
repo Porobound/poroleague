@@ -62,7 +62,12 @@ const VIEWERS = [
 	['an organizer', ORG]
 ] as const;
 
-function event(params: Record<string, string>, user: User | null, query = '') {
+function event(
+	params: Record<string, string>,
+	user: User | null,
+	query = '',
+	cookie: Record<string, string> = {}
+) {
 	// Season page drafts re-check the role, which needs a real session row.
 	const session = user && {
 		id: validateSession(
@@ -73,7 +78,8 @@ function event(params: Record<string, string>, user: User | null, query = '') {
 	return {
 		params,
 		locals: { user, session },
-		url: new URL(`http://localhost/x?${query}`)
+		url: new URL(`http://localhost/x?${query}`),
+		cookies: { get: (name: string) => cookie[name] }
 	} as never;
 }
 const notFound = async (p: () => unknown) => {
@@ -254,6 +260,21 @@ describe('season page', () => {
 		const d = await seasonLoad(event({ slug: 's1' }, null));
 		expect(d.entries.length).toBeGreaterThan(0);
 		for (const e of d.entries) expect(e).not.toHaveProperty('joinedAt');
+	});
+
+	it("hands the table the viewer's column order, or the default for a bad cookie", async () => {
+		const cols = async (value: string) =>
+			(await seasonLoad(event({ slug: 's1' }, null, '', { 'standings-cols': value }))).columns;
+		expect(await cols('pts.m.w.d.l.gw')).toEqual(['pts', 'm', 'w', 'd', 'l', 'gw']);
+		expect(await cols('pts.pts.w.d.l.gw')).toEqual(['w', 'd', 'l', 'm', 'gw', 'pts']);
+		expect((await seasonLoad(event({ slug: 's1' }, null))).columns).toEqual([
+			'w',
+			'd',
+			'l',
+			'm',
+			'gw',
+			'pts'
+		]);
 	});
 
 	it('hides a draft from visitors and players', async () => {

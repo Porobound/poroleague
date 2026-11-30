@@ -2,6 +2,7 @@ import { and, eq, isNotNull } from 'drizzle-orm';
 import {
 	bracket,
 	bracketSize,
+	cutLine,
 	drawBracket,
 	MAX_CUT,
 	seedLabel,
@@ -23,20 +24,22 @@ import {
 
 type Db = typeof db | Tx;
 
-// Each group's top N by the final standings (tiebreaks settled at finalize); dropped and erased
-// players are skipped, so the next one in the group moves up.
+// Each group's line by the final standings (tiebreaks settled at finalize).
 function qualifiers(season: Season) {
 	const list = seasonEntries(season.id);
 	const out = new Set(list.filter((e) => e.dropped || e.former).map((e) => e.playerId));
 	const per = season.topCutSize ?? 0;
-	const groups = groupStandings(season, list).map((g) =>
-		g.rows.filter((r) => !out.has(r.playerId)).slice(0, per)
-	);
-	return { per, groups, list };
+	const lines = groupStandings(season, list).map((g) => cutLine(g.rows, out, per));
+	return {
+		per,
+		groups: lines.map((l) => l.qualifiers),
+		bubbles: lines.flatMap((l) => l.bubble ?? []),
+		list
+	};
 }
 
 export function cutPreview(season: Season) {
-	const { per, groups, list } = qualifiers(season);
+	const { per, groups, bubbles, list } = qualifiers(season);
 	const total = per * groups.length;
 	const short = groups.findIndex((g) => g.length < per);
 	const problem =
@@ -62,6 +65,7 @@ export function cutPreview(season: Season) {
 		size,
 		slots,
 		seedOf,
+		bubbles,
 		firstRound: Array.from({ length: slots.length / 2 }, (_, i) => ({
 			p1: name(slots[2 * i]),
 			p2: name(slots[2 * i + 1])
@@ -198,7 +202,7 @@ export function publishCut(
 	actorId: string,
 	p = cutPreview(season)
 ) {
-	if (p.problem || !p.slots) throw new Error(p.problem ?? 'Nothing to publish');
+	if (p.problem || !p.slots || !p.bubbles) throw new Error(p.problem ?? 'Nothing to publish');
 	db.transaction((tx) => {
 		if (cutEntries(tx, season.id).layout.length)
 			throw new Error('The top cut is already published');
@@ -215,7 +219,8 @@ export function publishCut(
 				seasonId: season.id,
 				actorId,
 				action: 'topcut',
-				after: { size: p.size.total, date }
+				// The bubbles are fixed here, so Bubble can't move after the publish (achievements.ts).
+				after: { size: p.size.total, date, bubbles: p.bubbles }
 			})
 			.run();
 		syncBracket(tx, season, actorId);

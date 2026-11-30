@@ -15,10 +15,11 @@ import {
 	seasonProgress
 } from '#lib/server/seasons.ts';
 import { hasSchedule } from '#lib/season.ts';
+import { COLUMNS_COOKIE, parseColumns } from '#lib/standingsColumns.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
-	const { params, locals } = event;
+	const { params, locals, cookies } = event;
 	const season = getSeason(params.slug, locals.user);
 	// getSeason only trusts the session flag; drafts also need the role re-checked with Discord.
 	if (season.status === 'draft' && !(await currentRole(event))) error(404, 'Season not found');
@@ -64,6 +65,8 @@ export const load: PageServerLoad = async (event) => {
 		season,
 		entries: list,
 		groups,
+		// Read here, so the first HTML already has the viewer's column order.
+		columns: parseColumns(cookies.get(COLUMNS_COOKIE)),
 		// Ties only need an organizer once results are in; mid-season they sort themselves out.
 		showTies: season.status === 'finished' || season.status === 'topcut' || closed,
 		topCut: cut?.published

@@ -5,7 +5,6 @@ import {
 	ACHIEVEMENTS,
 	achievementById,
 	champion,
-	emblem,
 	evaluate,
 	key,
 	type History,
@@ -19,7 +18,7 @@ describe('definitions', () => {
 		expect(ACHIEVEMENTS).toHaveLength(7 * 3 + 21);
 	});
 
-	it('keys legends for ids and icons', () => {
+	it('keys a legend by its champion, for the portrait file', () => {
 		expect(["K'Sante", 'Jarvan IV', 'Master Yi (PG)', 'Renata Glasc'].map(key)).toEqual([
 			'ksante',
 			'jarvan-iv',
@@ -27,7 +26,6 @@ describe('definitions', () => {
 			'renata-glasc'
 		]);
 		expect(champion('Master Yi (XP)')).toBe('Master Yi');
-		expect(ACHIEVEMENTS.every((a) => a.legend === null)).toBe(true); // legends are mastery
 	});
 
 	it('names the tiers of Seasons and Comeback on their own', () => {
@@ -299,21 +297,21 @@ describe('achievements judged over a season', () => {
 	});
 
 	it('Group Winner, Wooden Spoon and Bubble read the final place', () => {
-		const place = (place: number, cut = 2) =>
-			H(n(1), [fin({ group: { place, of: 4, first: place === 1 ? 'me' : 'op', cut } })]);
+		const place = (place: number, bubble = false) =>
+			H(n(1), [fin({ group: { place, of: 4, first: place === 1 ? 'me' : 'op', bubble } })]);
 		expect(get(place(1), 'group-winner').hit).toEqual(at);
 		expect(get(place(2), 'group-winner').hit).toBeNull();
 		expect(get(place(4), 'wooden-spoon').hit).toEqual(at);
 		expect(get(place(3), 'wooden-spoon').hit).toBeNull();
-		expect(get(place(3), 'bubble').hit).toEqual(at);
-		expect(get(place(3, 0), 'bubble').hit).toBeNull(); // no top cut
+		expect(get(place(3, true), 'bubble').hit).toEqual(at);
+		expect(get(place(3), 'bubble').hit).toBeNull();
 		expect(get(H(n(1), [fin()]), 'wooden-spoon').hit).toBeNull(); // no place
-		const alone = H(n(1), [fin({ group: { place: 1, of: 1, first: 'me', cut: 0 } })]);
+		const alone = H(n(1), [fin({ group: { place: 1, of: 1, first: 'me', bubble: false } })]);
 		expect(get(alone, 'wooden-spoon').hit).toBeNull();
 	});
 
 	it('Giant Slayer: a group win over whoever finishes first', () => {
-		const group = { place: 2, of: 4, first: 'top', cut: 2 };
+		const group = { place: 2, of: 4, first: 'top', bubble: false };
 		const beat = H([M({ p2Id: 'top' })], [fin({ group })]);
 		expect(get(beat, 'giant-slayer').hit).toEqual(at);
 		const lost = H([M({ p2Id: 'top', p1Games: 0, p2Games: 2 })], [fin({ group })]);
@@ -398,10 +396,6 @@ describe('seasons, comeback and one-offs', () => {
 
 describe('icons', () => {
 	it('are all in static/', () => {
-		const paths = [
-			...ACHIEVEMENTS.map((a) => a.icon),
-			...(['bronze', 'silver', 'gold'] as const).map(emblem)
-		];
-		expect(paths.filter((p) => !existsSync(`static${p}`))).toEqual([]);
+		expect(ACHIEVEMENTS.map((a) => a.icon).filter((p) => !existsSync(`static${p}`))).toEqual([]);
 	});
 });

@@ -17,7 +17,6 @@ export function playerHistory(db: Db, playerId: string): History {
 		.select({
 			id: seasons.id,
 			publishedRound: seasons.publishedRound,
-			topCutSize: seasons.topCutSize,
 			slot: entries.slot,
 			group: entries.group
 		})
@@ -49,7 +48,9 @@ export function playerHistory(db: Db, playerId: string): History {
 	const at = (seasonId: number, action: string, ok = (_after: unknown) => true) =>
 		events.find((e) => e.seasonId === seasonId && e.action === action && ok(e.after))?.at ?? null;
 	// The player's final place in their group: the standings as they stand once it is finalized,
-	// unplayed matches counted as the double losses they became.
+	// unplayed matches counted as the double losses they became. Bubble reads the bubbles the
+	// bracket's publish fixed (audit `topcut`), so a later erasure can't move it; a bracket
+	// published before they were stored names none.
 	const group = (s: (typeof mine)[number]) => {
 		if (s.group === null || !at(s.id, 'finalize')) return null;
 		const list = db
@@ -71,9 +72,9 @@ export function playerHistory(db: Db, playerId: string): History {
 			.all();
 		const rows = standings(list, results, true);
 		const place = rows.findIndex((r) => r.playerId === playerId) + 1;
-		return place
-			? { place, of: rows.length, first: rows[0].playerId, cut: s.topCutSize ?? 0 }
-			: null;
+		const cut = events.find((e) => e.seasonId === s.id && e.action === 'topcut');
+		const bubble = !!(cut?.after as { bubbles?: string[] } | null)?.bubbles?.includes(playerId);
+		return place ? { place, of: rows.length, first: rows[0].playerId, bubble } : null;
 	};
 	// In the final of a finished top cut: the playoff match of the last round.
 	const finalAt = (seasonId: number) => {
