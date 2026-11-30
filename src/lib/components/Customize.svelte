@@ -3,10 +3,9 @@
 	import Flair from '#lib/components/Flair.svelte';
 	import OptionPicker, { type Choice } from '#lib/components/OptionPicker.svelte';
 	import PlayerName from '#lib/components/PlayerName.svelte';
-	import type { Tier } from '#lib/league/achievements.ts';
 	import type { Choices, Option, Picks } from '#lib/league/cosmetics.ts';
 
-	// The owner's Customize panel: a title, a badge and a frame out of what they earned, previewed
+	// The owner's Customize panel: a title and a badge out of what they earned, previewed
 	// live. `error` is a refused save: the panel stays open and says so.
 	let {
 		name,
@@ -27,17 +26,9 @@
 	} = $props();
 	let title = $derived(equipped.title ?? '');
 	let badge = $derived(equipped.badge ?? '');
-	let frame = $derived(equipped.frame ?? '');
-	const TIER = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' } as const;
-	const choice = (o: Option): Choice => ({
-		value: o.id,
-		label: o.label,
-		group: o.group,
-		badge: o.badge
-	});
+	const choice = (o: Option): Choice => ({ value: o.id, label: o.label, badge: o.badge });
 	const flair = $derived(choices.badges.find((o) => o.id === badge)?.badge ?? null);
 	const text = $derived(choices.titles.find((o) => o.id === title)?.label ?? null);
-	const ring = $derived(choices.frames.includes(frame as Tier) ? (frame as Tier) : null);
 	const empty = $derived(!choices.badges.length);
 </script>
 
@@ -48,7 +39,7 @@
 			<h2 id="cz-h">Customize your profile</h2>
 			<p class="muted small">
 				{empty
-					? 'Nothing earned yet. Titles, badges and frames unlock with the achievements below.'
+					? 'Nothing earned yet. Titles and badges unlock with the achievements below.'
 					: `Only what you’ve earned shows here. ${left} more to earn below.`}
 			</p>
 		</div>
@@ -57,7 +48,7 @@
 			<div class="pv" aria-live="polite">
 				<span class="eyebrow">Preview</span>
 				<div class="pv-head">
-					<Avatar {name} src={avatar} size={56} frame={ring} />
+					<Avatar {name} src={avatar} size={56} />
 					<div class="pv-who">
 						<span class="pv-name"
 							>{name}{#if flair}<Flair badge={flair} inert />{/if}</span
@@ -81,13 +72,6 @@
 						name="badge"
 						bind:value={badge}
 						options={choices.badges.map(choice)}
-					/>
-					<OptionPicker
-						label="Avatar frame"
-						name="frame"
-						bind:value={frame}
-						options={choices.frames.map((t) => ({ value: t, label: TIER[t], frame: t }))}
-						avatar={{ name, src: avatar }}
 					/>
 				</div>
 			{/if}

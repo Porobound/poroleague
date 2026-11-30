@@ -55,14 +55,7 @@
 
 	<section class="profile" aria-labelledby="player-h">
 		<div class="profile-head">
-			<Avatar
-				name={player.displayName}
-				src={player.avatar}
-				size={96}
-				former={player.former}
-				ring
-				frame={data.cosmetics.frame}
-			/>
+			<Avatar name={player.displayName} src={player.avatar} size={96} former={player.former} ring />
 			<div class="head-text">
 				<div class="name-row">
 					<h1 id="player-h" class={['profile-name', player.former && 'pb-former']}>

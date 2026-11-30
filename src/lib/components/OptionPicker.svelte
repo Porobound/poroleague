@@ -1,35 +1,25 @@
 <script lang="ts" module>
-	import type { Tier } from '#lib/league/achievements.ts';
 	import type { Badge } from '#lib/league/cosmetics.ts';
 
-	// One choice: `badge` draws an achievement icon, `frame` the avatar in that tier's ring.
-	export type Choice = {
-		value: string;
-		label: string;
-		group?: string;
-		badge?: Badge;
-		frame?: Tier;
-	};
+	// One choice: `badge` draws the achievement's medal.
+	export type Choice = { value: string; label: string; badge?: Badge };
 </script>
 
 <script lang="ts">
-	import AchIcon from '#lib/components/AchIcon.svelte';
-	import Avatar from '#lib/components/Avatar.svelte';
+	import Medal from '#lib/components/Medal.svelte';
 
-	// One choice out of a few or of dozens. The form field is always a native select, grouped; with
+	// One choice out of a few or of dozens. The form field is always a native select; with
 	// JavaScript the design system's picker stands in for it, showing icons and a filter.
 	let {
 		label,
 		name,
 		value = $bindable(''),
-		options,
-		avatar
+		options
 	}: {
 		label: string;
 		name: string;
 		value?: string;
 		options: Choice[];
-		avatar?: { name: string; src: string | null }; // for frame choices
 	} = $props();
 	const NONE: Choice = { value: '', label: 'None' };
 	const FILTER_FROM = 8;
@@ -41,7 +31,6 @@
 	});
 	const needle = $derived(q.trim().toLowerCase());
 	const shown = $derived(options.filter((o) => o.label.toLowerCase().includes(needle)));
-	const groups = $derived([...Map.groupBy(shown, (o) => o.group ?? '')]);
 	const current = $derived(options.find((o) => o.value === value) ?? NONE);
 	const pick = (v: string) => {
 		value = v;
@@ -51,10 +40,8 @@
 </script>
 
 {#snippet icon(o: Choice)}
-	{#if avatar && (o.frame || o === NONE)}
-		<Avatar {...avatar} size={o.frame ? 20 : 26} frame={o.frame ?? null} />
-	{:else if o.badge}
-		<AchIcon {...o.badge} size={26} />
+	{#if o.badge}
+		<Medal icon={o.badge.icon} rank={o.badge.rank} size={26} />
 	{:else}
 		<span class="pb-picker-none" aria-hidden="true"></span>
 	{/if}
@@ -129,21 +116,10 @@
 					/>
 				{/if}
 				<div class="pb-picker-list" role="listbox" aria-labelledby="pk-{name}-l">
-					{#if !needle}<ul>{@render option(NONE)}</ul>{/if}
-					{#each groups as [group, list] (group)}
-						{#if group}
-							<div role="group" aria-label={group}>
-								<span class="pb-picker-g" aria-hidden="true">{group}</span>
-								<ul>
-									{#each list as o (o.value)}{@render option(o)}{/each}
-								</ul>
-							</div>
-						{:else}
-							<ul>
-								{#each list as o (o.value)}{@render option(o)}{/each}
-							</ul>
-						{/if}
-					{/each}
+					<ul>
+						{#if !needle}{@render option(NONE)}{/if}
+						{#each shown as o (o.value)}{@render option(o)}{/each}
+					</ul>
 					{#if needle && !shown.length}<p class="pb-picker-empty">No matches</p>{/if}
 				</div>
 			</div>
@@ -154,14 +130,6 @@
 	{label}
 	<select class="pb-input pb-select" {name} bind:value>
 		<option value="">None</option>
-		{#each Map.groupBy(options, (o) => o.group ?? '') as [group, list] (group)}
-			{#if group}
-				<optgroup label={group}>
-					{#each list as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
-				</optgroup>
-			{:else}
-				{#each list as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
-			{/if}
-		{/each}
+		{#each options as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
 	</select>
 </label>

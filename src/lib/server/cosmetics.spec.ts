@@ -82,7 +82,7 @@ const career = async (id: string, user: User | null) =>
 const inSeason = () => {
 	seedPlayers(2);
 	seedEntries(seedSeason({ status: 'play' }).id, ['p1', 'p2'], 1);
-	earn('p1', ['first-blood', 'legend-ahri-gold']);
+	earn('p1', ['first-blood', 'champion']);
 };
 
 describe('career page', () => {
@@ -90,22 +90,19 @@ describe('career page', () => {
 		inSeason();
 		expect(
 			await customize('p1', as('p1'), {
-				title: 'legend-ahri-gold',
-				badge: 'first-blood',
-				frame: 'gold'
+				title: 'champion',
+				badge: 'first-blood'
 			})
 		).toEqual({ message: 'Profile updated. Your badge shows in standings and the bracket.' });
 		const d = await career('p1', null);
 		expect(d.cosmetics).toEqual({
-			title: 'Ahri Master',
+			title: 'Champion',
 			badge: {
 				name: 'First Blood',
-				description: 'Win your first match.',
-				kind: 'item',
+				description: 'Win the first game of a match.',
 				icon: '/achievements/items/first-blood.png',
-				tier: null
-			},
-			frame: 'gold'
+				rank: 'bronze'
+			}
 		});
 		expect(d.customize).toBeNull();
 	});
@@ -114,19 +111,22 @@ describe('career page', () => {
 		inSeason();
 		expect((await career('p1', as('p2'))).customize).toBeNull();
 		const mine = (await career('p1', as('p1'))).customize!;
-		expect(mine.choices.frames).toEqual(['gold']);
-		expect(mine.equipped).toEqual({ title: null, badge: null, frame: null });
+		expect(mine.choices.badges.map((o: { id: string }) => o.id)).toEqual([
+			'champion',
+			'first-blood'
+		]);
+		expect(mine.equipped).toEqual({ title: null, badge: null });
 		expect(mine.left).toBe(ACHIEVEMENTS.length - 2);
 	});
 
 	it("refuses another player's profile and logged-out visitors", async () => {
 		inSeason();
 		earn('p2', ['first-blood']);
-		const r = (await customize('p1', as('p2'), { title: 'first-blood', badge: '', frame: '' })) as {
+		const r = (await customize('p1', as('p2'), { title: 'first-blood', badge: '' })) as {
 			status: number;
 		};
 		expect(r.status).toBe(403);
-		expect(slots('p1')).toEqual([null, null, null]);
+		expect(slots('p1')).toEqual([null, null]);
 		try {
 			await customize('p1', null, { title: 'first-blood' });
 			throw new Error('expected a redirect');
@@ -137,29 +137,25 @@ describe('career page', () => {
 
 	it('refuses an unearned achievement with a message, and clears with empty values', async () => {
 		inSeason();
-		const r = (await customize('p1', as('p1'), { title: 'champion', badge: '', frame: '' })) as {
+		const r = (await customize('p1', as('p1'), { title: 'dynasty', badge: '' })) as {
 			status: number;
 			data: { customizeError: string };
 		};
 		expect(r.status).toBe(400);
 		expect(r.data.customizeError).toBe('You haven’t earned that title.');
-		await customize('p1', as('p1'), { title: 'first-blood', badge: '', frame: '' });
-		await customize('p1', as('p1'), { title: '', badge: '', frame: '' });
-		expect(slots('p1')).toEqual([null, null, null]);
+		await customize('p1', as('p1'), { title: 'first-blood', badge: '' });
+		await customize('p1', as('p1'), { title: '', badge: '' });
+		expect(slots('p1')).toEqual([null, null]);
 	});
 });
 
 it('the season player page shows the same look', async () => {
 	inSeason();
-	equip('p1', { title: 'first-blood', badge: null, frame: 'gold' });
+	equip('p1', { title: 'first-blood', badge: null });
 	const d = (await seasonPlayerPage({
 		params: { slug: 's1', id: 'p1' },
 		locals: { user: null, session: null },
 		url: new URL('http://localhost/x')
 	} as never)) as { cosmetics: unknown };
-	expect(d.cosmetics).toEqual({
-		title: 'First Blood',
-		badge: null,
-		frame: 'gold'
-	});
+	expect(d.cosmetics).toEqual({ title: 'First Blood', badge: null });
 });

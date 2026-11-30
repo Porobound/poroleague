@@ -62,11 +62,7 @@ export const actions: Actions = {
 			return fail(403, { customizeError: 'You can only customize your own profile.' });
 		const form = await event.request.formData();
 		const pick = (k: Slot) => String(form.get(k) ?? '') || null;
-		const bad = equip(user.id, {
-			title: pick('title'),
-			badge: pick('badge'),
-			frame: pick('frame')
-		});
+		const bad = equip(user.id, { title: pick('title'), badge: pick('badge') });
 		if (bad) return fail(400, { customizeError: `You haven’t earned that ${bad}.` });
 		return { message: 'Profile updated. Your badge shows in standings and the bracket.' };
 	}

@@ -22,14 +22,7 @@
 
 	<section class="profile" aria-labelledby="player-h">
 		<div class="profile-head">
-			<Avatar
-				name={player.displayName}
-				src={player.avatar}
-				size={96}
-				former={player.former}
-				ring
-				frame={data.cosmetics.frame}
-			/>
+			<Avatar name={player.displayName} src={player.avatar} size={96} former={player.former} ring />
 			<div class="who">
 				<span class="eyebrow">Career</span>
 				<div class="name-row">
