@@ -1814,6 +1814,26 @@ button.pb-flair::before {
 .pb-pname .pb-flair {
 	margin-left: -2px;
 }
+/* Equipped title: a small muted line under a player's name in standings, match rows and match
+   cards. The line is aria-hidden; .pb-ptitle-sr reads it right after the name. A viewer who chose
+   plain names sees neither, except in their own Customize preview. */
+.pb-ptitle {
+	display: block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font: italic 400 12px/16px var(--font-sans);
+	color: var(--ink-muted);
+}
+.pb-pname-stack {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+[data-cosmetics='off'] :is(.pb-ptitle, .pb-ptitle-sr):not(.cz *) {
+	display: none;
+}
 /* Achievement rows: one row per track or one-off */
 .pb-achrows {
 	container-type: inline-size;

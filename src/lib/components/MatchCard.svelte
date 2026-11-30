@@ -11,6 +11,7 @@
 		href?: string | null;
 		former?: boolean;
 		tag?: string | null;
+		title?: string | null;
 		badge?: Badge | null; // top cut only
 	};
 	let {
@@ -51,6 +52,10 @@
 	});
 </script>
 
+{#snippet titleSr(s: Side)}{#if s.title && !s.former}<span class="pb-sr pb-ptitle-sr"
+			>, {s.title}</span
+		>{/if}{/snippet}
+
 <article class={['pb-match', `pb-match-${status}`, mine && 'pb-match-mine']}>
 	<div class="pb-match-head">
 		<span>{head}</span>
@@ -76,7 +81,8 @@
 			<Avatar name={s.name} src={s.avatar} former={s.former} />
 			<span class="pb-match-name">
 				<span class="pb-match-nm">
-					{#if s.href}<a href={s.href}>{s.name}</a>{:else}{s.name}{/if}
+					{#if s.href}<a href={s.href}>{s.name}{@render titleSr(s)}</a
+						>{:else}{s.name}{@render titleSr(s)}{/if}
 					{#if s.badge && !s.former}<Flair badge={s.badge} />{/if}
 					{#if dice === i}
 						<svg class="pb-die" width="14" height="14" viewBox="0 0 14 14" role="img">
@@ -97,6 +103,7 @@
 					{/if}
 					{#if s.tag}<span class="pb-badge pb-badge-sm">{s.tag}</span>{/if}
 				</span>
+				{#if s.title && !s.former}<span class="pb-ptitle" aria-hidden="true">{s.title}</span>{/if}
 				{#if s.legend}<span class="pb-match-legend">{s.legend}</span>{/if}
 			</span>
 			<span class="pb-match-score">{s.games ?? '–'}</span>

@@ -81,11 +81,13 @@
 		<span class="pb-mrow-tx">
 			<span class="pb-mrow-who">
 				<span class="pb-mrow-nm">{s.name}</span>
+				{#if s.title}<span class="pb-sr pb-ptitle-sr">, {s.title}</span>{/if}
 				{#if s.badge}<Flair badge={s.badge} inert />{/if}
 				{#if s.you}<span class="pb-you">You</span>{/if}
 				{#if s.dice}{@render die()}{/if}
 				{#if s.result}<span class="pb-sr">{' ' + s.result}</span>{/if}
 			</span>
+			{#if s.title}<span class="pb-ptitle" aria-hidden="true">{s.title}</span>{/if}
 			{#if s.legend || s.tag}
 				<span class="pb-mrow-sub">
 					{#if s.legend}<span>{s.legend}</span>{/if}
@@ -136,9 +138,14 @@
 									<span class="pb-sr">{'against '}</span><span class="pb-mrow-nm"
 										>{r.opponent.name}</span
 									>
+									{#if r.opponent.title}<span class="pb-sr pb-ptitle-sr">, {r.opponent.title}</span
+										>{/if}
 									{#if r.overdue}<span class="pb-mrow-note is-warn">Overdue</span>{/if}
 									{@render badges([r.opponent.tag, ...r.chips])}
 								</span>
+								{#if r.opponent.title}<span class="pb-ptitle" aria-hidden="true"
+										>{r.opponent.title}</span
+									>{/if}
 								{#if r.legend || r.opponent.legend || r.replay}
 									<span class="pb-mrow-sub">
 										{#if r.legend || r.opponent.legend}
