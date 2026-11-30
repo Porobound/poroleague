@@ -1154,9 +1154,9 @@ html {
 	}
 }
 
-/* A viewer who chose plain names (the cosmetics cookie, hooks.server.ts) sees no title or badge on
-   any page. The owner's Customize preview keeps them, so they can still see their picks. */
-[data-cosmetics='off'] :is(.pb-flair, .cos):not(.cz *) {
+/* A viewer who chose plain names (the cosmetics cookie, hooks.server.ts) sees no title on any page;
+   porobound.css hides the badge. The owner's Customize preview keeps both. */
+[data-cosmetics='off'] .cos:not(.cz *) {
 	display: none;
 }
 /* Equipped title: plain text, a step above the muted line it sits in. */
