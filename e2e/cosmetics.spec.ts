@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { removeSeason, seedAchievements, seedSeason } from './db.ts';
+import { removeSeason, seedAchievements, seedResult, seedSeason } from './db.ts';
 import { PORT, SEASONS, as, player, playerName } from './fixtures.ts';
 
 const slug = SEASONS.cosmetics;
@@ -7,8 +7,10 @@ const me = player('cosmetics', 1);
 const name = playerName('cosmetics', 1);
 
 test.beforeAll(() => {
-	seedSeason('cosmetics', { publishedRound: 3 });
+	const ids = seedSeason('cosmetics', { publishedRound: 3 });
 	seedAchievements(me, ['first-blood', 'dice-bronze']);
+	// Three matches as Jinx: bronze mastery. Match ids are in schedule order; 0, 2, 4 are player 1's.
+	for (const i of [0, 2, 4]) seedResult(ids[i], 2, 0, { legends: ['Jinx', 'Ahri'] });
 });
 test.afterAll(() => removeSeason('cosmetics'));
 
@@ -23,9 +25,14 @@ test('the owner equips a title and badge, sees them on both pages, and clears on
 		await form.getByRole('button', { name: new RegExp(`^${field} `) }).click();
 		await form.getByRole('option', { name: option, exact: true }).click();
 	};
-	// Only what was earned is on offer.
+	// Only what was earned is on offer, legends after the achievements.
 	await form.getByRole('button', { name: /^Title / }).click();
-	await expect(form.getByRole('option')).toHaveText([/None/, /Lucky/, /First Blood/]);
+	await expect(form.getByRole('option')).toHaveText([
+		/None/,
+		/Lucky/,
+		/First Blood/,
+		/Bronze Jinx/
+	]);
 	await form.getByRole('option', { name: 'Lucky', exact: true }).click();
 	// Closing the list, by a pick or by Escape, hands focus back to its button.
 	const titleBtn = form.getByRole('button', { name: /^Title / });
@@ -166,4 +173,31 @@ test('hiding right after a save keeps the picks and hides them', async ({ browse
 	const head = page.getByRole('region', { name });
 	await expect(head.getByText(/^Lucky · /)).toBeVisible();
 	await expect(head.getByRole('button', { name: /^Badge: First Blood/ })).toBeVisible();
+});
+
+test("a legend's mastery is worn as title and badge, on the career page and the standings", async ({
+	browser
+}) => {
+	const page = await browser.newPage(as(me));
+	await page.goto(`/players/${me}`);
+	await page.getByText('Customize profile', { exact: true }).click();
+	const form = page.getByRole('form', { name: 'Customize your profile' });
+	for (const [field, option] of [
+		['Title', 'Bronze Jinx'],
+		['Badge', 'Jinx · Bronze']
+	]) {
+		await form.getByRole('button', { name: new RegExp(`^${field} `) }).click();
+		await form.getByRole('option', { name: option, exact: true }).click();
+	}
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByRole('status').first()).toContainText('Profile updated');
+	const label = 'Badge: Jinx · Bronze. Bronze mastery: 3 or more matches as Jinx. Bronze rank.';
+	const head = page.getByRole('region', { name });
+	await expect(head.getByText(/^Bronze Jinx · /)).toBeVisible();
+	await expect(head.getByRole('button', { name: label })).toBeVisible();
+
+	await page.goto(`/seasons/${slug}`);
+	await expect(
+		page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: label })
+	).toBeVisible();
 });
