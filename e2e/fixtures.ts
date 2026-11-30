@@ -62,7 +62,8 @@ export const SEASONS = {
 	holidayBadge: 'e2e-holiday-badge',
 	holidayPublish: 'e2e-holiday-publish',
 	achievements: 'e2e-achievements',
-	medalTip: 'e2e-medal-tip'
+	medalTip: 'e2e-medal-tip',
+	me: 'e2e-me'
 };
 export type SeasonKey = keyof typeof SEASONS;
 
