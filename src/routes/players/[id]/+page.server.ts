@@ -1,5 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { ACHIEVEMENTS } from '#lib/league/achievements.ts';
+import { ACHIEVEMENTS, achievementById } from '#lib/league/achievements.ts';
 import { choices, look, picks, SLOTS } from '#lib/league/cosmetics.ts';
 import { legendMatches, playerLegends } from '#lib/league/legendStats.ts';
 import { careerAchievements } from '#lib/server/achievements.ts';
@@ -89,6 +89,8 @@ export const actions: Actions = {
 			user.id,
 			Object.fromEntries(given.map((k) => [k, String(form.get(k)) || null]))
 		);
+		const a = bad === 'title' && achievementById.get(String(form.get('title')));
+		if (a && !a.title) return fail(400, { customizeError: 'That achievement gives no title.' });
 		if (bad) return fail(400, { customizeError: `You can’t wear that ${bad} yet.` });
 		return { message: 'Profile updated. Your badge shows in standings and the bracket.' };
 	}

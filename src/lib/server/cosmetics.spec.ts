@@ -185,6 +185,12 @@ describe('career page', () => {
 		};
 		expect(r.status).toBe(400);
 		expect(r.data.customizeError).toBe('You can’t wear that title yet.');
+		const none = (await customize('p1', as('p1'), { title: 'first-blood', badge: '' })) as {
+			status: number;
+			data: { customizeError: string };
+		};
+		expect(none.status).toBe(400);
+		expect(none.data.customizeError).toBe('That achievement gives no title.');
 		await customize('p1', as('p1'), { title: 'champion', badge: '' });
 		expect(slots('p1')).toEqual(['champion', null]);
 		await customize('p1', as('p1'), { title: '', badge: '' });
