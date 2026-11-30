@@ -1154,11 +1154,6 @@ html {
 	}
 }
 
-
-/* The design system's flex and grid classes would otherwise show a hidden element. */
-[hidden] {
-	display: none !important;
-}
 /* Equipped title: plain text, a step above the muted line it sits in. */
 .cos-title {
 	color: var(--ink);
