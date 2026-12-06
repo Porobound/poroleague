@@ -64,6 +64,21 @@ test('the owner equips a title and badge, sees them on both pages, and clears on
 	await expect(head.getByRole('button', { name: /^Badge: First Blood/ })).toBeVisible();
 });
 
+test('standings show the badge only; the schedule shows plain names', async ({ browser }) => {
+	const page = await browser.newPage(as(me)); // the test above left First Blood on
+	await page.goto(`/seasons/${slug}`);
+	const row = page.getByRole('row').filter({ hasText: name });
+	const badge = row.getByRole('button', { name: /^Badge: First Blood/ });
+	await expect(badge).toBeVisible();
+	// Tapping the badge explains it, and the name beside it is still its own link.
+	await badge.click();
+	await expect(page.getByText('Win the first game of a match.')).toBeVisible();
+	await expect(row.getByRole('link', { name })).toBeVisible();
+	await page.goto(`/seasons/${slug}/schedule`);
+	await expect(page.getByRole('img', { name: /^Badge:/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /^Badge:/ })).toHaveCount(0);
+});
+
 test('without JavaScript the pickers are plain selects', async ({ browser }) => {
 	const page = await browser.newPage({ ...as(me), javaScriptEnabled: false });
 	await page.goto(`/players/${me}`);
