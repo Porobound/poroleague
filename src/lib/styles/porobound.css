@@ -1770,6 +1770,11 @@ button.pb-flair {
 	cursor: pointer;
 	-webkit-tap-highlight-color: transparent;
 }
+/* A viewer who chose plain names (the cosmetics cookie) sees no badge, except in their own
+   Customize preview. */
+[data-cosmetics='off'] .pb-flair:not(.cz *) {
+	display: none;
+}
 button.pb-flair::before {
 	content: '';
 	position: absolute;
