@@ -3,7 +3,7 @@
 import { json } from '@sveltejs/kit';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import { ACHIEVEMENTS, achievementById, type Achievement } from '#lib/league/achievements.ts';
-import { NOTHING, type Equipped } from '#lib/league/cosmetics.ts';
+import { badgeOf, item, NOTHING, titleText, type Equipped } from '#lib/league/cosmetics.ts';
 import { roundName } from '#lib/league/bracket.ts';
 import { gameWinPct, legendMatches, legendStats, matchWinPct } from '#lib/league/legendStats.ts';
 import { published, replaysPublic } from '#lib/league/publish.ts';
@@ -23,6 +23,7 @@ import {
 } from '#lib/server/seasons.ts';
 import { seasonReplays } from '#lib/server/replays.ts';
 import { cutState } from '#lib/server/topCut.ts';
+import { withMastery } from '#lib/server/cosmetics.ts';
 
 export const notFound = (error: string) => json({ error }, { status: 404 });
 
@@ -42,10 +43,24 @@ export const achievementDto = (a: Achievement, origin: string) => ({
 	icon: new URL(a.icon, origin).href
 });
 
-// An equipped slot. An id no longer in the list is null, as on the site.
-const equipped = (id: string | null, origin: string) => {
-	const a = id ? achievementById.get(id) : undefined;
-	return a ? achievementDto(a, origin) : null;
+// An equipped slot: an achievement, or a legend's mastery at the player's current rank. An id no
+// longer in the list, or a legend without a rank, is null, as on the site.
+const equipped = (id: string | null, p: Equipped, origin: string) => {
+	const it = item(id, p.mastery);
+	if (!it) return null;
+	if (it.kind === 'achievement')
+		return { kind: it.kind, ...achievementDto(it.achievement, origin), legend: null };
+	const b = badgeOf(it);
+	return {
+		kind: it.kind,
+		id: id!,
+		name: b.name,
+		title: titleText(it),
+		tier: null,
+		rank: it.rank,
+		icon: new URL(b.icon, origin).href,
+		legend: it.legend
+	};
 };
 
 type Person = { playerId: string; displayName: string; former: boolean } & Equipped;
@@ -53,8 +68,8 @@ export const playerRef = (p: Person, origin: string) => ({
 	id: p.playerId,
 	name: p.displayName,
 	former: p.former,
-	title: equipped(p.titleAchievement, origin),
-	badge: equipped(p.badgeAchievement, origin)
+	title: equipped(p.titleAchievement, p, origin),
+	badge: equipped(p.badgeAchievement, p, origin)
 });
 
 const summary = (s: Season) => ({
@@ -71,7 +86,7 @@ export const seasonList = () =>
 		.map(summary);
 
 const people = (seasonId: number, origin: string) => {
-	const list = seasonEntries(seasonId);
+	const list = seasonEntries(seasonId, { cosmetics: true });
 	const by = new Map(list.map((e) => [e.playerId, e]));
 	const ref = (id: string) =>
 		playerRef(
@@ -233,17 +248,19 @@ export function playerDetail(id: string, origin: string) {
 		.where(and(eq(entries.playerId, id), isNull(seasons.deletedAt), ne(seasons.status, 'draft')))
 		.get();
 	if (!listed) return null;
-	const p = db
-		.select({
-			playerId: players.id,
-			displayName: players.displayName,
-			former: former(),
-			titleAchievement: players.titleAchievement,
-			badgeAchievement: players.badgeAchievement
-		})
-		.from(players)
-		.where(eq(players.id, id))
-		.get()!;
+	const [p] = withMastery([
+		db
+			.select({
+				playerId: players.id,
+				displayName: players.displayName,
+				former: former(),
+				titleAchievement: players.titleAchievement,
+				badgeAchievement: players.badgeAchievement
+			})
+			.from(players)
+			.where(eq(players.id, id))
+			.get()!
+	]);
 	const achievements = db
 		.select()
 		.from(playerAchievements)

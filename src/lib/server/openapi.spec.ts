@@ -127,6 +127,8 @@ describe('responses match the spec', () => {
 				diceWinnerId: m.p2Id
 			});
 		ms.forEach((m, i) => report(m, i % 2 ? '121' : null));
+		// A third Jinx match: p1 wears Jinx mastery.
+		report(seedMatch({ seasonId: id, group: 1, round: 3, p1Id: 'p1', p2Id: 'p2' }), null);
 		flagMatch(ms[0], ms[0].p2Id, 'Wrong score.');
 		flagMatch(ms[1], ms[1].p2Id, 'Typo.');
 		keepResult(ms[1], 'org');
@@ -148,7 +150,7 @@ describe('responses match the spec', () => {
 		walkover(season(), skipped, skipped.p1Id, 'org');
 		db.update(players)
 			.set({
-				titleAchievement: 'first-blood',
+				titleAchievement: 'mastery:jinx',
 				badgeAchievement: 'champion'
 			})
 			.where(eq(players.id, 'p1'))

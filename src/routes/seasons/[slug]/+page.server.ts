@@ -23,7 +23,7 @@ export const load: PageServerLoad = async (event) => {
 	const season = getSeason(params.slug, locals.user);
 	// getSeason only trusts the session flag; drafts also need the role re-checked with Discord.
 	if (season.status === 'draft' && !(await currentRole(event))) error(404, 'Season not found');
-	const list = seasonEntries(season.id);
+	const list = seasonEntries(season.id, { cosmetics: true });
 	const scheduled = hasSchedule(season.status);
 	const groups = scheduled ? groupStandings(season, list) : [];
 	const me = list.find((e) => e.playerId === locals.user?.id);

@@ -3,7 +3,7 @@
 	"info": {
 		"title": "Poroleague API",
 		"version": "1",
-		"description": "Poroleague's public data as JSON, for stat sites, bots and tools. It's the same data the site shows to anyone: seasons, standings, results, the top cut and legend stats.\n\n- **Read-only and anonymous.** `GET` only, no key, no login. Requests are answered the same whether you're logged in or not.\n- **Base URL:** `https://league.porobound.com/api/v1`\n- **Browser-friendly:** responses allow any origin (`Access-Control-Allow-Origin: *`).\n- **Cached for 60 seconds.** A new result can take up to a minute to show. Errors aren't cached.\n- **Rate limited:** 30 requests per 10 seconds per IP. Over that you get `429` for 10 seconds.\n- **Stable within v1:** fields may be added; nothing is renamed or removed without a new version (`/api/v2`).\n\n## Conventions\n\n- Dates are `YYYY-MM-DD` in league time (Europe/Helsinki). Timestamps are ISO 8601 in UTC.\n- Players appear as `{ \"id\", \"name\", \"former\", \"title\", \"badge\" }`. The `id` is the site's own id, stable across seasons and names. `former` is true for a player who asked to be erased; their name is then \"Former player\" with a short code. `title` and `badge` are what the player equipped, as achievement objects (show `title.title` and `badge.icon`, ringed in the colour of `badge.rank`); each is `null` when not set. Erased players have none.\n- A missing season or path is a `404` with a JSON body: `{ \"error\": \"Season not found\" }`. Any method but `GET` is refused with `405` (plain text).\n- Draft and deleted seasons don't exist as far as the API is concerned.\n\n## Example: legend meta across seasons\n\n```js\nconst API = 'https://league.porobound.com/api/v1';\nconst seasons = await (await fetch(`${API}/seasons`)).json();\nfor (const s of seasons) {\n\tconst legends = await (await fetch(`${API}/seasons/${s.slug}/legends`)).json();\n\tconsole.log(`\\n${s.name} (${s.status})`);\n\tfor (const l of legends)\n\t\tconsole.log(\n\t\t\t`${l.legend.padEnd(12)} ${String(l.picks).padStart(3)} picks  ${l.wins}-${l.draws}-${l.losses}  ` +\n\t\t\t\t(l.matchWinPct === null ? '—' : `${Math.round(l.matchWinPct * 100)}%`)\n\t\t);\n}\n```"
+		"description": "Poroleague's public data as JSON, for stat sites, bots and tools. It's the same data the site shows to anyone: seasons, standings, results, the top cut and legend stats.\n\n- **Read-only and anonymous.** `GET` only, no key, no login. Requests are answered the same whether you're logged in or not.\n- **Base URL:** `https://league.porobound.com/api/v1`\n- **Browser-friendly:** responses allow any origin (`Access-Control-Allow-Origin: *`).\n- **Cached for 60 seconds.** A new result can take up to a minute to show. Errors aren't cached.\n- **Rate limited:** 30 requests per 10 seconds per IP. Over that you get `429` for 10 seconds.\n- **Stable within v1:** fields may be added; nothing is renamed or removed without a new version (`/api/v2`).\n\n## Conventions\n\n- Dates are `YYYY-MM-DD` in league time (Europe/Helsinki). Timestamps are ISO 8601 in UTC.\n- Players appear as `{ \"id\", \"name\", \"former\", \"title\", \"badge\" }`. The `id` is the site's own id, stable across seasons and names. `former` is true for a player who asked to be erased; their name is then \"Former player\" with a short code. `title` and `badge` are what the player equipped, as cosmetic objects: an achievement or a legend's mastery, told apart by `kind` (show `title.title` and `badge.icon`, ringed in the colour of `badge.rank`); each is `null` when not set. Erased players have none.\n- A missing season or path is a `404` with a JSON body: `{ \"error\": \"Season not found\" }`. Any method but `GET` is refused with `405` (plain text).\n- Draft and deleted seasons don't exist as far as the API is concerned.\n\n## Example: legend meta across seasons\n\n```js\nconst API = 'https://league.porobound.com/api/v1';\nconst seasons = await (await fetch(`${API}/seasons`)).json();\nfor (const s of seasons) {\n\tconst legends = await (await fetch(`${API}/seasons/${s.slug}/legends`)).json();\n\tconsole.log(`\\n${s.name} (${s.status})`);\n\tfor (const l of legends)\n\t\tconsole.log(\n\t\t\t`${l.legend.padEnd(12)} ${String(l.picks).padStart(3)} picks  ${l.wins}-${l.draws}-${l.losses}  ` +\n\t\t\t\t(l.matchWinPct === null ? '—' : `${Math.round(l.matchWinPct * 100)}%`)\n\t\t);\n}\n```"
 	},
 	"servers": [{ "url": "/api/v1" }],
 	"tags": [
@@ -205,11 +205,11 @@
 						"description": "True for a player who asked to be erased; their name is then \"Former player\" with a short code."
 					},
 					"title": {
-						"oneOf": [{ "$ref": "#/components/schemas/Achievement" }, { "type": "null" }],
+						"oneOf": [{ "$ref": "#/components/schemas/Cosmetic" }, { "type": "null" }],
 						"description": "Equipped title: show its `title` with the name. `null` if none."
 					},
 					"badge": {
-						"oneOf": [{ "$ref": "#/components/schemas/Achievement" }, { "type": "null" }],
+						"oneOf": [{ "$ref": "#/components/schemas/Cosmetic" }, { "type": "null" }],
 						"description": "Equipped badge: show its `icon` next to the name. `null` if none."
 					}
 				}
@@ -235,29 +235,42 @@
 				],
 				"description": "How hard an achievement is, wood (easiest) to challenger: the colour of its medal's ring."
 			},
-			"Achievement": {
+			"Cosmetic": {
 				"type": "object",
-				"description": "An achievement from the site's fixed list. Ids never change.",
+				"description": "An equipped title or badge: an achievement the player earned (`kind` `achievement`), or a legend they hold a mastery rank in (`kind` `mastery`), shown at their current rank. A mastery one moves up as the player plays, and is `null` while they hold no rank in that legend.",
 				"additionalProperties": false,
-				"required": ["id", "name", "title", "tier", "rank", "icon"],
+				"required": ["kind", "id", "name", "title", "tier", "rank", "icon", "legend"],
 				"properties": {
-					"id": { "type": "string", "examples": ["champion"] },
-					"name": { "type": "string", "examples": ["Champion"] },
+					"kind": { "type": "string", "enum": ["achievement", "mastery"] },
+					"id": {
+						"type": "string",
+						"description": "The achievement's id, or `mastery:` and the legend's key. Ids never change.",
+						"examples": ["champion", "mastery:jinx"]
+					},
+					"name": { "type": "string", "examples": ["Champion", "Jinx · Gold"] },
 					"title": {
 						"type": "string",
 						"description": "The text shown with the player's name when this is their equipped title.",
-						"examples": ["Champion"]
+						"examples": ["Champion", "Gold Jinx"]
 					},
 					"tier": {
 						"oneOf": [{ "$ref": "#/components/schemas/Tier" }, { "type": "null" }],
-						"description": "`null` for a one-off achievement."
+						"description": "`null` for a one-off achievement and for mastery."
 					},
-					"rank": { "$ref": "#/components/schemas/Rank" },
+					"rank": {
+						"$ref": "#/components/schemas/Rank",
+						"description": "The achievement's rank, or the player's current mastery rank in the legend."
+					},
 					"icon": {
 						"type": "string",
 						"format": "uri",
-						"description": "Absolute URL of the icon (PNG or SVG).",
+						"description": "Absolute URL of the icon (PNG or SVG): for mastery, the legend's portrait.",
 						"examples": ["https://league.porobound.com/achievements/items/champion.png"]
+					},
+					"legend": {
+						"oneOf": [{ "type": "string" }, { "type": "null" }],
+						"description": "The legend's name for mastery, `null` for an achievement.",
+						"examples": ["Jinx"]
 					}
 				}
 			},
@@ -333,11 +346,11 @@
 								"name": { "type": "string", "examples": ["Alice"] },
 								"former": { "type": "boolean", "description": "An erased player." },
 								"title": {
-									"oneOf": [{ "$ref": "#/components/schemas/Achievement" }, { "type": "null" }],
+									"oneOf": [{ "$ref": "#/components/schemas/Cosmetic" }, { "type": "null" }],
 									"description": "Equipped title: show its `title` with the name. `null` if none."
 								},
 								"badge": {
-									"oneOf": [{ "$ref": "#/components/schemas/Achievement" }, { "type": "null" }],
+									"oneOf": [{ "$ref": "#/components/schemas/Cosmetic" }, { "type": "null" }],
 									"description": "Equipped badge: show its `icon` next to the name. `null` if none."
 								},
 								"group": {
@@ -656,11 +669,11 @@
 					"name": { "type": "string", "examples": ["Alice"] },
 					"former": { "type": "boolean", "description": "An erased player." },
 					"title": {
-						"oneOf": [{ "$ref": "#/components/schemas/Achievement" }, { "type": "null" }],
+						"oneOf": [{ "$ref": "#/components/schemas/Cosmetic" }, { "type": "null" }],
 						"description": "Equipped title."
 					},
 					"badge": {
-						"oneOf": [{ "$ref": "#/components/schemas/Achievement" }, { "type": "null" }],
+						"oneOf": [{ "$ref": "#/components/schemas/Cosmetic" }, { "type": "null" }],
 						"description": "Equipped badge."
 					},
 					"achievements": {

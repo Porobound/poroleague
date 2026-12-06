@@ -1,7 +1,12 @@
 import { and, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import { ACHIEVEMENTS, evaluate, type History } from '#lib/league/achievements.ts';
-import { mastery, portrait } from '#lib/league/mastery.ts';
+import {
+	ACHIEVEMENTS,
+	evaluate,
+	type History,
+	type HistorySeason
+} from '#lib/league/achievements.ts';
+import { mastery, portrait, ranks, type Ranks } from '#lib/league/mastery.ts';
 import { compareRank, RANK_NAME, type Rank } from '#lib/league/ranks.ts';
 import { standings } from '#lib/league/standings.ts';
 import { leagueDate } from '#lib/league/time.ts';
@@ -116,6 +121,47 @@ export function playerHistory(db: Db, playerId: string): History {
 			group: group(s)
 		}))
 	};
+}
+
+// The mastery ranks of many players in three reads, not a history each (standings, bracket,
+// API). Mastery reads only the counted matches (`played`), so the seasons carry just what that
+// needs: the live seasons, their published round and who dropped.
+export function masteryRanks(db: Db, playerIds: string[]): Map<string, Ranks> {
+	const out = new Map<string, Ranks>();
+	if (!playerIds.length) return out;
+	const live = db
+		.select({ id: seasons.id, publishedRound: seasons.publishedRound })
+		.from(seasons)
+		.where(and(isNull(seasons.deletedAt), ne(seasons.status, 'draft')))
+		.all();
+	const ids = live.map((s) => s.id);
+	const dropped = db
+		.select({ seasonId: entries.seasonId, playerId: entries.playerId })
+		.from(entries)
+		.where(and(inArray(entries.seasonId, ids), eq(entries.dropped, true)))
+		.all();
+	const ms = db
+		.select()
+		.from(matches)
+		.where(
+			and(
+				inArray(matches.seasonId, ids),
+				or(inArray(matches.p1Id, playerIds), inArray(matches.p2Id, playerIds))
+			)
+		)
+		.all();
+	const list = live.map((s): HistorySeason => ({
+		...s,
+		dropped: new Set(dropped.filter((d) => d.seasonId === s.id).map((d) => d.playerId)),
+		finalizedAt: null,
+		cutAt: null,
+		championAt: null,
+		finalAt: null,
+		group: null
+	}));
+	for (const playerId of new Set(playerIds))
+		out.set(playerId, ranks({ playerId, matches: ms, seasons: list }));
+	return out;
 }
 
 // A failed award must never fail the result write before it or the server start: it's logged,

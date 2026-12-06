@@ -13,7 +13,8 @@ export const players = sqliteTable('players', {
 	displayName: text('display_name').notNull(),
 	avatar: text('avatar'),
 	erasedAt: integer('erased_at', { mode: 'timestamp' }),
-	// Equipped cosmetics (#143): achievement ids the player earned.
+	// Equipped cosmetics (#143): an achievement id the player earned, or `mastery:<legend key>` for a
+	// legend's mastery (src/lib/league/mastery.ts).
 	titleAchievement: text('title_achievement'),
 	badgeAchievement: text('badge_achievement')
 });

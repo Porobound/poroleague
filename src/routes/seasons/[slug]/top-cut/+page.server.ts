@@ -10,7 +10,7 @@ export const load: PageServerLoad = ({ params, locals }) => {
 	const season = publicSeason(params.slug, locals.user);
 	const s = cutState(season);
 	if (!s.published) error(404, 'No top cut yet');
-	const people = seasonEntries(season.id);
+	const people = seasonEntries(season.id, { cosmetics: true });
 	const me = locals.user?.id ?? null;
 	const rounds = s.rounds.length;
 	const ctx = cardContext(season, people, me, new Date(), rounds);

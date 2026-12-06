@@ -28,7 +28,9 @@
 	let badge = $derived(equipped.badge ?? '');
 	const choice = (o: Option): Choice => ({ value: o.id, label: o.label, badge: o.badge });
 	const flair = $derived(choices.badges.find((o) => o.id === badge)?.badge ?? null);
-	const text = $derived(choices.titles.find((o) => o.id === title)?.label ?? null);
+	// A kept legend without a rank (no badge) shows nothing, as on the profile.
+	const worn = $derived(choices.titles.find((o) => o.id === title));
+	const text = $derived(worn?.badge ? worn.label : null);
 	const empty = $derived(!choices.badges.length);
 </script>
 
@@ -39,7 +41,7 @@
 			<h2 id="cz-h">Customize your profile</h2>
 			<p class="muted small">
 				{empty
-					? 'Nothing earned yet. Titles and badges unlock with the achievements below.'
+					? 'Nothing earned yet. Titles and badges unlock with achievements and legend mastery below.'
 					: `Only what you’ve earned shows here. ${left} more to earn below.`}
 			</p>
 		</div>

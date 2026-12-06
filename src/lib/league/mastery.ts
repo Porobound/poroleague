@@ -43,3 +43,14 @@ export function mastery(h: History): Mastery[] {
 
 // A legend's portrait: its champion's, whichever set the legend is from.
 export const portrait = (legend: Legend) => `/achievements/champions/${key(champion(legend))}.png`;
+
+// The ranks a player holds, by legend; an unranked legend is absent.
+export type Ranks = Partial<Record<Legend, Rank>>;
+export const ranks = (h: History): Ranks =>
+	Object.fromEntries(mastery(h).flatMap((m) => (m.rank ? [[m.legend, m.rank]] : [])));
+
+// A legend's mastery as a stored cosmetic (#143 columns). Stored like an achievement id: a renamed
+// legend must keep its old id (mastery.spec.ts pins them).
+export const masteryId = (legend: Legend) => `mastery:${key(legend)}`;
+export const legendById = new Map(LEGENDS.map((l) => [masteryId(l), l]));
+export const isMasteryId = (id: string | null) => !!id?.startsWith('mastery:');
