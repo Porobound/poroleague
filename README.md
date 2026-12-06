@@ -72,7 +72,7 @@ Achievements:
 
 Cosmetics:
 
-- `db:reseed-dev` also equips cosmetics: most fake players wear something they earned, some nothing, and the player with the most achievements wears the longest title (`Participation Trophy`), for checking standings, the bracket and phones.
+- `db:reseed-dev` also equips cosmetics: most fake players wear something they earned, some nothing, and the player with the most achievements wears the longest title (`Fortune's Favourite`), for checking standings, the bracket and phones.
 - Unlock everything for yourself with `npm run db:achievements-dev -- <your-discord-id> all`, then equip it on your career page (**Customize profile**); `none` also takes your cosmetics off.
 
 ### Troubleshooting

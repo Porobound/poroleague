@@ -207,6 +207,7 @@ describe('responses match the spec', () => {
 		const { body } = await check('/players/{id}', playerGet, { id: 'p1' });
 		expect(body.achievements.length).toBeGreaterThan(0);
 		expect(body.title).not.toBeNull();
+		expect(body.achievements.some((a: Json) => a.title === null)).toBe(true);
 		await check('/players/{id}', playerGet, { id: 'p9' }); // erased: former, no cosmetics
 		expect((await check('/players/{id}', playerGet, { id: 'nope' })).status).toBe(404);
 	});

@@ -73,6 +73,8 @@ test('a player has achievements and cosmetics, with icons that load', async ({ r
 		expect.arrayContaining(['first-blood', 'champion'])
 	);
 	expect(body.title.title).toBe('Champion');
+	const firstBlood = body.achievements.find((a: { id: string }) => a.id === 'first-blood');
+	expect(firstBlood.title).toBeNull(); // badge only
 	expect(body.badge.rank).toBe('bronze');
 	expect(body.badge.icon).toMatch(
 		/^http:\/\/localhost:\d+\/achievements\/items\/first-blood\.png$/

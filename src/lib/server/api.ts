@@ -3,7 +3,14 @@
 import { json } from '@sveltejs/kit';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import { ACHIEVEMENTS, achievementById, type Achievement } from '#lib/league/achievements.ts';
-import { badgeOf, item, NOTHING, titleText, type Equipped } from '#lib/league/cosmetics.ts';
+import {
+	badgeOf,
+	item,
+	NOTHING,
+	titleText,
+	type Equipped,
+	type Slot
+} from '#lib/league/cosmetics.ts';
 import { roundName } from '#lib/league/bracket.ts';
 import { gameWinPct, legendMatches, legendStats, matchWinPct } from '#lib/league/legendStats.ts';
 import { published, replaysPublic } from '#lib/league/publish.ts';
@@ -37,17 +44,18 @@ export const apiSeason = (slug: string) => {
 export const achievementDto = (a: Achievement, origin: string) => ({
 	id: a.id,
 	name: a.name,
-	title: a.title,
+	title: a.title ?? null,
 	tier: a.tier,
 	rank: a.rank,
 	icon: new URL(a.icon, origin).href
 });
 
 // An equipped slot: an achievement, or a legend's mastery at the player's current rank. An id no
-// longer in the list, or a legend without a rank, is null, as on the site.
-const equipped = (id: string | null, p: Equipped, origin: string) => {
+// longer in the list, a legend without a rank, or a title slot holding an achievement that gives
+// no title, is null, as on the site.
+const equipped = (slot: Slot, id: string | null, p: Equipped, origin: string) => {
 	const it = item(id, p.mastery);
-	if (!it) return null;
+	if (!it || (slot === 'title' && !titleText(it))) return null;
 	if (it.kind === 'achievement')
 		return { kind: it.kind, ...achievementDto(it.achievement, origin), legend: null };
 	const b = badgeOf(it);
@@ -68,8 +76,8 @@ export const playerRef = (p: Person, origin: string) => ({
 	id: p.playerId,
 	name: p.displayName,
 	former: p.former,
-	title: equipped(p.titleAchievement, p, origin),
-	badge: equipped(p.badgeAchievement, p, origin)
+	title: equipped('title', p.titleAchievement, p, origin),
+	badge: equipped('badge', p.badgeAchievement, p, origin)
 });
 
 const summary = (s: Season) => ({

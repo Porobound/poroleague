@@ -13,7 +13,7 @@ export type Achievement = {
 	rank: Rank; // how hard it is, wood to challenger; the colour of its ring
 	name: string;
 	description: string;
-	title: string; // shown with the player's name when equipped (#143)
+	title?: string; // shown with the player's name when equipped (#143); none: badge only (TITLES)
 	icon: string; // under static/
 	need: number; // hits to unlock
 };
@@ -209,7 +209,6 @@ function tiered(
 		rank: ranks[i],
 		name: names[i],
 		description: describe(needs[i]),
-		title: names[i],
 		icon: icon(tier),
 		need: needs[i],
 		hits
@@ -230,7 +229,6 @@ const flat = (
 	rank,
 	name,
 	description,
-	title: name,
 	icon: `/achievements/items/${id}.png`,
 	need,
 	hits
@@ -428,6 +426,37 @@ const DEFS: Def[] = [
 		2
 	)
 ];
+
+// A title says who the player is ("the Revenger"), so it is the name only where the name already
+// does; null: the achievement gives a badge and no title. Not listed: the title is the name.
+const TITLES: Record<string, string | null> = {
+	revenge: 'the Revenger',
+	'dice-bronze': 'Lucky Roller',
+	'dice-silver': 'Dice Charmer',
+	'dice-gold': "Fortune's Favourite",
+	'streak-bronze': 'Hot Hand',
+	'streak-silver': 'Red Hot',
+	'streak-gold': 'Unstoppable',
+	decider: 'Clutch Player',
+	'dice-dont-matter': 'Dice Defier',
+	'mirror-match': 'Mirror Master',
+	'one-trick': 'the Specialist',
+	'flex-pick': 'the Flex',
+	'top-cut': 'Playoff Qualifier',
+	dynasty: 'Dynast',
+	'wooden-spoon': 'Spoon Bearer',
+	'participation-trophy': 'Good Sport',
+	bubble: 'On the Bubble',
+	'first-blood': null,
+	'on-the-board': null,
+	'clean-sweep': null,
+	stalemate: null,
+	swept: null
+};
+for (const d of DEFS) {
+	const t = d.id in TITLES ? TITLES[d.id] : d.name;
+	if (t) d.title = t;
+}
 
 export const ACHIEVEMENTS: readonly Achievement[] = DEFS;
 export const achievementById = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));

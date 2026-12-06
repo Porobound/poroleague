@@ -50,7 +50,7 @@ test.beforeAll(() => {
 		'participation-trophy'
 	]);
 	// Everything equipped, with the longest title.
-	seedCosmetics(me, { title: 'participation-trophy', badge: 'participation-trophy' });
+	seedCosmetics(me, { title: 'dice-gold', badge: 'participation-trophy' });
 });
 test.afterAll(() => {
 	for (const key of ['mobile', 'mobileSignup', 'mobileDraft'] as const) removeSeason(key);

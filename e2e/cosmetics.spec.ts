@@ -26,15 +26,10 @@ test('the owner equips a title and badge, sees them on both pages, and clears on
 		await form.getByRole('button', { name: new RegExp(`^${field} `) }).click();
 		await form.getByRole('option', { name: option, exact: true }).click();
 	};
-	// Only what was earned is on offer, legends after the achievements.
+	// Only what was earned is on offer, legends after the achievements; First Blood gives no title.
 	await form.getByRole('button', { name: /^Title / }).click();
-	await expect(form.getByRole('option')).toHaveText([
-		/None/,
-		/Lucky/,
-		/First Blood/,
-		/Bronze Jinx/
-	]);
-	await form.getByRole('option', { name: 'Lucky', exact: true }).click();
+	await expect(form.getByRole('option')).toHaveText([/None/, /Lucky Roller/, /Bronze Jinx/]);
+	await form.getByRole('option', { name: 'Lucky Roller', exact: true }).click();
 	// Closing the list, by a pick or by Escape, hands focus back to its button.
 	const titleBtn = form.getByRole('button', { name: /^Title / });
 	await expect(titleBtn).toBeFocused();
@@ -50,7 +45,7 @@ test('the owner equips a title and badge, sees them on both pages, and clears on
 	for (const path of [`/players/${me}`, `/seasons/${slug}/players/${me}`]) {
 		await page.goto(path);
 		const head = page.getByRole('region', { name });
-		await expect(head.getByText(/^Lucky · /)).toBeVisible();
+		await expect(head.getByText(/^Lucky Roller · /)).toBeVisible();
 		// The badge explains itself on focus or tap.
 		await head
 			.getByRole('button', { name: 'Badge: First Blood. Win the first game of a match.' })
@@ -68,7 +63,7 @@ test('the owner equips a title and badge, sees them on both pages, and clears on
 	await pick('Title', 'None');
 	await form.getByRole('button', { name: 'Save' }).click();
 	const head = page.getByRole('region', { name });
-	await expect(head.getByText(/^Lucky · /)).toHaveCount(0);
+	await expect(head.getByText(/^Lucky Roller · /)).toHaveCount(0);
 	await expect(head.getByRole('button', { name: /^Badge: First Blood/ })).toBeVisible();
 });
 
@@ -92,10 +87,10 @@ test('without JavaScript the pickers are plain selects', async ({ browser }) => 
 	await page.goto(`/players/${me}`);
 	await page.getByText('Customize profile', { exact: true }).click();
 	const form = page.getByRole('form', { name: 'Customize your profile' });
-	await form.getByLabel('Title').selectOption({ label: 'First Blood' });
+	await form.getByLabel('Title').selectOption({ label: 'Lucky Roller' });
 	await form.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('status').first()).toContainText('Profile updated');
-	await expect(page.getByRole('region', { name }).getByText(/^First Blood · /)).toBeVisible();
+	await expect(page.getByRole('region', { name }).getByText(/^Lucky Roller · /)).toBeVisible();
 });
 
 test('a visitor hides cosmetics for themselves on every page, and brings them back', async ({
@@ -105,7 +100,7 @@ test('a visitor hides cosmetics for themselves on every page, and brings them ba
 	const head = page.getByRole('region', { name });
 	const worn = async (count: number) => {
 		await expect(head.getByRole('button', { name: /^Badge: First Blood/ })).toHaveCount(count);
-		const title = head.getByText('First Blood ·', { exact: true });
+		const title = head.getByText('Lucky Roller ·', { exact: true });
 		await (count ? expect(title).toBeVisible() : expect(title).toBeHidden());
 	};
 	await page.goto(`/players/${me}`);
@@ -158,7 +153,7 @@ test('hiding right after a save keeps the picks and hides them', async ({ browse
 	await page.goto(`/players/${me}?customize`);
 	const form = page.getByRole('form', { name: 'Customize your profile' });
 	await form.getByRole('button', { name: /^Title / }).click();
-	await form.getByRole('option', { name: 'Lucky', exact: true }).click();
+	await form.getByRole('option', { name: 'Lucky Roller', exact: true }).click();
 	await form.getByRole('button', { name: /^Badge / }).click();
 	await form.getByRole('option', { name: 'First Blood', exact: true }).click();
 	await form.getByRole('button', { name: 'Save' }).click();
@@ -172,7 +167,7 @@ test('hiding right after a save keeps the picks and hides them', async ({ browse
 
 	await page.getByRole('button', { name: 'Show them again' }).click();
 	const head = page.getByRole('region', { name });
-	await expect(head.getByText(/^Lucky · /)).toBeVisible();
+	await expect(head.getByText(/^Lucky Roller · /)).toBeVisible();
 	await expect(head.getByRole('button', { name: /^Badge: First Blood/ })).toBeVisible();
 });
 
