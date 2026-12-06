@@ -58,8 +58,8 @@
 						{#if text}<span class="muted small">{text}</span>{/if}
 					</div>
 				</div>
-				<span class="eyebrow">In standings and the bracket</span>
-				<div class="pv-row"><PlayerName {name} {avatar} badge={flair} /></div>
+				<span class="eyebrow">In standings</span>
+				<div class="pv-row"><PlayerName {name} {avatar} title={text} badge={flair} /></div>
 			</div>
 			{#if !empty}
 				<div class="cz-fields">

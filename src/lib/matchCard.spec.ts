@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardContext, matchCard, withBadges, type CardMatch } from '#lib/matchCard.ts';
+import { cardContext, matchCard, titlesOf, withBadges, type CardMatch } from '#lib/matchCard.ts';
 
 const people = ['p1', 'p2', 'p3'].map((id, i) => ({
 	playerId: id,
@@ -205,6 +205,22 @@ describe('On holiday tag', () => {
 		const gone = people.map((p) => (p.playerId === 'p1' ? { ...p, dropped: true } : p));
 		const d = { ...cardContext({ ...season, roundsPerWeek: 2 }, gone, null, NOW), away };
 		expect(matchCard(match({ round: 3 }), d).props.sides[0].tag).toBeNull();
+	});
+});
+
+describe('titles', () => {
+	it('come from titlesOf on the pages that opt in; an erased player has none', () => {
+		const titles = titlesOf([
+			{ ...people[0], titleAchievement: 'dice-bronze', badgeAchievement: null },
+			{ ...people[1], titleAchievement: 'first-blood', badgeAchievement: null }, // gives no title
+			{ ...people[2], former: true, titleAchievement: 'dice-bronze', badgeAchievement: null }
+		]);
+		expect([...titles]).toEqual([['p1', 'Lucky Roller']]);
+		const sides = (c: ReturnType<typeof ctx>) => matchCard(match(), c).props.sides;
+		expect(sides({ ...ctx(), titles }).map((s) => s.title)).toEqual(['Lucky Roller', null]);
+		expect(sides(ctx()).map((s) => s.title)).toEqual([null, null]); // plain by default
+		const gone = people.map((p) => (p.playerId === 'p1' ? { ...p, former: true } : p));
+		expect(sides({ ...cardContext(season, gone, null, NOW), titles })[0].title).toBeNull();
 	});
 });
 

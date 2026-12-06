@@ -1,6 +1,7 @@
 // Every page at phone width, as a visitor, a player and an organizer: fails on sideways scroll or
 // anything cut off at the right edge. Controls under 44 px tall are warnings, logged per page.
 import { expect, test, type Page } from '@playwright/test';
+import { masteryId } from '../src/lib/league/mastery.ts';
 import { replayFile } from '../src/lib/server/test/replayFile.ts';
 import {
 	publishReplays,
@@ -10,6 +11,7 @@ import {
 	seedCosmetics,
 	seedEmptySeason,
 	seedHoliday,
+	seedLegendMatches,
 	seedReplay,
 	seedResult,
 	seedSeason
@@ -49,8 +51,10 @@ test.beforeAll(() => {
 		'dice-gold',
 		'participation-trophy'
 	]);
-	// Everything equipped, with the longest title.
+	// Everything equipped, with the longest title; the long name wears it too, in every match row.
 	seedCosmetics(me, { title: 'dice-gold', badge: 'participation-trophy' });
+	seedAchievements(player('mobile', 2), ['dice-gold']);
+	seedCosmetics(player('mobile', 2), { title: 'dice-gold' });
 });
 test.afterAll(() => {
 	for (const key of ['mobile', 'mobileSignup', 'mobileDraft'] as const) removeSeason(key);
@@ -260,6 +264,17 @@ test.describe('customize', () => {
 		expect.soft(r.scroll, 'scrolls sideways').toBe(false);
 		expect.soft(r.outer, 'cut off at the right edge').toEqual([]);
 	});
+});
+
+// Longer than any achievement's title: a legend at grandmaster (80 matches as Renata Glasc). On the
+// match page the line is cut, not widening the card; rows and standings are measured too.
+test('the longest mastery title fits a phone', async ({ page }) => {
+	seedLegendMatches('mobile', [1, 2], 'Renata Glasc', 80);
+	seedCosmetics(me, { title: masteryId('Renata Glasc'), badge: 'participation-trophy' });
+	for (const path of [`${s}/matches/${reported}`, s, `${s}/schedule?week=1`])
+		await fits(page, 'visitor', path);
+	await page.goto(`${s}/matches/${reported}`);
+	await expect(page.getByText('Grandmaster Renata Glasc', { exact: true })).toBeVisible();
 });
 
 // Runs last: only one season can be running, so the season in play makes way for one in signup.

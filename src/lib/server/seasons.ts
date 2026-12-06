@@ -383,13 +383,18 @@ export function groupStandings(
 			size: g.length,
 			rounds: Math.max(0, ...ms.map((m) => m.round)),
 			dropped: g.filter((e) => e.dropped),
-			rows: standings(g, results, closed).map((r) => ({
-				...r,
-				name: by.get(r.playerId)!.displayName,
-				avatar: by.get(r.playerId)!.avatar,
-				former: by.get(r.playerId)!.former,
-				badge: look(by.get(r.playerId)!).badge
-			}))
+			rows: standings(g, results, closed).map((r) => {
+				const e = by.get(r.playerId)!;
+				const { title, badge } = look(e);
+				return {
+					...r,
+					name: e.displayName,
+					avatar: e.avatar,
+					former: e.former,
+					title: e.former ? null : title,
+					badge
+				};
+			})
 		};
 	});
 }

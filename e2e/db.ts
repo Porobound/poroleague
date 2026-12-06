@@ -280,6 +280,24 @@ export const freezeTimes = (at: number) =>
 
 export const removeSeason = (key: SeasonKey) => write((db) => unlist(db, key));
 
+// `count` more reported round-1 matches of player `a` against `b` in the flow's season, `a` playing
+// `legend`: enough for a high mastery rank (MASTERY_NEEDS), which the six scheduled matches are not.
+export const seedLegendMatches = (
+	key: SeasonKey,
+	[a, b]: [number, number],
+	legend: string,
+	count: number
+) =>
+	write((db) => {
+		const add = db.prepare(
+			`insert into matches (season_id, group_no, round, p1_id, p2_id, p1_games, p2_games, p1_legend,
+			 p2_legend, dice_winner_id, reported_by, reported_at)
+			 select id, 1, 1, @a, @b, 2, 0, @legend, 'Ahri', @a, @a, unixepoch() from seasons where slug = @slug`
+		);
+		for (let i = 0; i < count; i++)
+			add.run({ a: player(key, a), b: player(key, b), legend, slug: SEASONS[key] });
+	});
+
 // Achievements as if just earned (the site only awards on result writes, and seeds bypass them).
 export const seedAchievements = (playerId: string, ids: string[]) =>
 	write((db) => {

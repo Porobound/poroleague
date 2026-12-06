@@ -72,6 +72,7 @@
 						name={r.name}
 						avatar={r.avatar}
 						former={r.former}
+						title={r.title}
 						badge={r.badge}
 						href="/seasons/{slug}/players/{r.playerId}"
 					>

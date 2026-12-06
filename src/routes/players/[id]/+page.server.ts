@@ -92,6 +92,9 @@ export const actions: Actions = {
 		const a = bad === 'title' && achievementById.get(String(form.get('title')));
 		if (a && !a.title) return fail(400, { customizeError: 'That achievement gives no title.' });
 		if (bad) return fail(400, { customizeError: `You can’t wear that ${bad} yet.` });
-		return { message: 'Profile updated. Your badge shows in standings and the bracket.' };
+		return {
+			message:
+				'Profile updated. Your title shows in standings and match rows, your badge in standings and the bracket.'
+		};
 	}
 };

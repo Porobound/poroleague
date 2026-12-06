@@ -28,6 +28,7 @@ export function vsRow(c: Card) {
 			former: s.former,
 			legend: done ? s.legend : null,
 			tag: onHoliday(s.tag),
+			title: s.title,
 			badge: s.former ? null : s.badge,
 			you: c.you === i,
 			dice: done && c.props.dice === i,
@@ -75,7 +76,8 @@ export function povRow(c: Card, playerId: string) {
 			avatar: opp.avatar,
 			former: opp.former,
 			legend: done ? opp.legend : null,
-			tag: onHoliday(opp.tag)
+			tag: onHoliday(opp.tag),
+			title: opp.title
 		},
 		legend: done ? me.legend : null,
 		dice: done && c.props.dice === i,

@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { currentRound, roundName } from '#lib/league/bracket.ts';
 import { look } from '#lib/league/cosmetics.ts';
-import { cardContext, matchCard, withBadges } from '#lib/matchCard.ts';
+import { cardContext, matchCard, titlesOf, withBadges } from '#lib/matchCard.ts';
 import { publicSeason, seasonEntries } from '#lib/server/seasons.ts';
 import { cutState } from '#lib/server/topCut.ts';
 import type { PageServerLoad } from './$types';
@@ -13,9 +13,9 @@ export const load: PageServerLoad = ({ params, locals }) => {
 	const people = seasonEntries(season.id, { cosmetics: true });
 	const me = locals.user?.id ?? null;
 	const rounds = s.rounds.length;
-	const ctx = cardContext(season, people, me, new Date(), rounds);
+	const ctx = { ...cardContext(season, people, me, new Date(), rounds), titles: titlesOf(people) };
 	const entry = (id: string | null) => (id ? people.find((x) => x.playerId === id) : undefined);
-	// The top cut shows badges; every other card keeps plain names.
+	// The top cut's rows show badges too; the other pages' rows show titles only.
 	const badge = (id: string) => {
 		const e = entry(id);
 		return e ? look(e).badge : null;
