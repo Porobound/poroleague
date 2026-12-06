@@ -6,6 +6,7 @@ import {
 	removeSeason,
 	renamePlayer,
 	seedAchievements,
+	seedCosmetics,
 	seedEmptySeason,
 	seedEntries,
 	seedFinishedGroups,
@@ -41,6 +42,7 @@ test('a season in play', async ({ browser }) => {
 	seedEmptySeason('shotsDraft', 'draft');
 	// Seeds bypass the award. A finished track and a one-off show the row states.
 	seedAchievements(me, ['first-blood', 'dice-bronze', 'dice-silver', 'dice-gold']);
+	seedCosmetics(me, { title: 'dice-gold', badge: 'first-blood' });
 	freezeTimes(NOW);
 	const pages: [string, string, string?][] = [
 		['visitor-seasons', '/seasons'],
@@ -61,6 +63,7 @@ test('a season in play', async ({ browser }) => {
 		['player-season', s, me],
 		['player-schedule', `${s}/schedule`, me],
 		['player-own-page', `${s}/players/${me}`, me],
+		['player-career-customize', `/players/${me}?customize`, me],
 		['player-match-open', `${s}/matches/${open}`, me],
 		['player-match-reported', `${s}/matches/${reported}`, me],
 		['player-login-not-organizer', '/login/not-organizer', me],
