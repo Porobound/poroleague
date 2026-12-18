@@ -25,6 +25,8 @@ When you play:
 
 To run the league: sign-ups, schedules, standings and settling disputes. This is our legitimate interest in running the league you signed up for. Results, standings and the change log are public on the site, so every player can check them. The same public data is also available through the site's [API](/api), without avatars or Discord ids.
 
+Logged-in members also get your Discord user id on your player pages and on the page of a match you play them in, for the "Ping in Discord" button: it copies a message that mentions you, for them to paste in the league's scheduling channel. The site doesn't post it. Logged-out visitors and the API don't get the id.
+
 ## Discord posts
 
 The site posts results and pairings in the league's Discord channels, naming the players. These posts are removed when the season finishes.
