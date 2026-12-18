@@ -7,6 +7,7 @@ import { matchMode, parseReport } from '#lib/league/report.ts';
 import { weekOf } from '#lib/league/time.ts';
 import { currentRole, playerAction } from '#lib/server/auth.ts';
 import { seasonUnlocks } from '#lib/server/holidays.ts';
+import { ping } from '#lib/server/ping.ts';
 import {
 	flagMatch,
 	getMatch,
@@ -113,6 +114,8 @@ export const load: PageServerLoad = async (event) => {
 			: null,
 		p1,
 		p2,
+		// Only the two players: each can ping the other.
+		ping: playing ? ping(viewer, viewer === p1.id ? p2.id : p1.id) : null,
 		legends: LEGENDS,
 		// Null: no result to have replays of, or not this viewer's to see.
 		replays:

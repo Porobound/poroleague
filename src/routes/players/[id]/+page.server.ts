@@ -2,10 +2,11 @@ import { error } from '@sveltejs/kit';
 import { legendMatches, playerLegends } from '#lib/league/legendStats.ts';
 import { careerAchievements } from '#lib/server/achievements.ts';
 import { db } from '#lib/server/db/index.ts';
+import { ping } from '#lib/server/ping.ts';
 import { playerSeasons, seasonHistory } from '#lib/server/seasons.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ params, url }) => {
+export const load: PageServerLoad = ({ params, url, locals }) => {
 	const list = playerSeasons(params.id);
 	if (!list.length) error(404, 'Player not found');
 	const rows = list.flatMap((s) => (s.row ? [s.row] : []));
@@ -28,6 +29,7 @@ export const load: PageServerLoad = ({ params, url }) => {
 		history: seasonHistory(list),
 		legends: playerLegends(counted, params.id),
 		achievements: careerAchievements(db, params.id),
+		ping: ping(locals.user?.id ?? null, params.id),
 		// The list's tab, filter, sort and page, all as links: it works without JavaScript.
 		tab:
 			url.searchParams.get('tab') === 'mastery' ? ('mastery' as const) : ('achievements' as const),
