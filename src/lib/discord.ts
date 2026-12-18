@@ -153,6 +153,10 @@ export const seasonDeletedEmbed = (name: string, by: string): Embed => ({
 	timestamp: new Date().toISOString()
 });
 
+// The "Ping in Discord" button copies this; the trailing space leaves the cursor ready to type on.
+export const PING_TEXT = 'yo, when gaem?';
+export const pingMessage = (discordId: string) => `<@${discordId}> ${PING_TEXT} `;
+
 export type WebhookBody = {
 	content?: string;
 	embeds?: Embed[];

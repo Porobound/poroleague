@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Achievements from '#lib/components/Achievements.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
+	import PingButton from '#lib/components/PingButton.svelte';
 	import PlayerLegends from '#lib/components/PlayerLegends.svelte';
 	import SeasonHistory from '#lib/components/SeasonHistory.svelte';
 	import { pct } from '#lib/format.ts';
@@ -23,6 +24,7 @@
 				<span class="eyebrow">Career</span>
 				<h1 class={['profile-name', player.former && 'pb-former']}>{player.displayName}</h1>
 				<span class="muted small">{n} season{n === 1 ? '' : 's'} · first season {data.first}</span>
+				{#if data.ping}<PingButton ping={data.ping} />{/if}
 			</div>
 		</div>
 		{#if totals.played}

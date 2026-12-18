@@ -20,7 +20,7 @@ The image is public, so the host needs no registry login.
 1. Make a directory, e.g. `/opt/poroleague`, and copy in `compose.yaml`, `scripts/backup.sh` and `scripts/deploy.sh`.
 2. `mkdir data && sudo chown 1000:1000 data`. The app runs as uid 1000 and keeps the database in `data/poroleague.db`.
 3. In Cloudflare **Zero Trust → Networks → Tunnels**, create a tunnel, copy its token, and add a public hostname pointing to `http://app:3000`.
-4. Write `.env`: every variable from `.env.example`, plus `ORIGIN=https://<domain>` and `TUNNEL_TOKEN`. Use the production Discord application with `DISCORD_REDIRECT_URI=https://<domain>/auth/callback`, and set the same redirect in the developer portal. Compose sets `DATABASE_URL`.
+4. Write `.env`: every variable from `.env.example`, plus `ORIGIN=https://<domain>` and `TUNNEL_TOKEN`. Use the production Discord application with `DISCORD_REDIRECT_URI=https://<domain>/auth/callback`, and set the same redirect in the developer portal. On prod, `SCHEDULING_CHANNEL_ID=1566032242021769297` (the channel the "Ping in Discord" button opens; empty turns the button off). Compose sets `DATABASE_URL`.
 5. `docker compose up -d`.
 6. Set up [backups](#backups).
 7. Auto-deploy: add `scripts/deploy.sh` to root's crontab: `*/5 * * * * /opt/poroleague/scripts/deploy.sh >> /var/log/poroleague-deploy.log 2>&1`. It pulls, and only when that brings a new image does it run a backup (`backups/poroleague-<date>-predeploy.db`, uploaded like the nightly one) and restart the app. A failed backup stops the deploy and the next run retries; the log has a line per deploy and errors only. Each deploy, and the first failure per image, is posted to `WEBHOOK_ORGANIZERS_URL` from `.env` with a link to the commit.

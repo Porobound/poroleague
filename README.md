@@ -26,6 +26,7 @@ cp .env.example .env    # gitignored; never commit or paste its values
 
 - _Webhooks:_ in the test server, **Edit Channel → Integrations → Webhooks → New Webhook**, and paste the whole URL into `WEBHOOK_RESULTS_URL`, `WEBHOOK_ORGANIZERS_URL` or `WEBHOOK_PAIRINGS_URL` (one channel can serve all three).
 - _Player role sync_ (signing up gives a Discord role, leaving takes it away): **Bot → Reset Token** (`DISCORD_BOT_TOKEN`); **OAuth2 → URL Generator**, scope `bot`, permission **Manage Roles**, and add the bot to the server; drag the bot's role above the player role and copy its ID (`PLAYER_ROLE_ID`).
+- _Ping in Discord_ (a button on match and player pages that copies a mention and opens the scheduling channel): right-click the channel → **Copy Channel ID** (`SCHEDULING_CHANNEL_ID`).
 
 Then:
 
@@ -38,7 +39,7 @@ Log in with your test-server account. With the role you get an **Admin** link. T
 
 ### Environment variables
 
-Every variable must be present or the app won't start ("Value is missing"). The webhook ones may be empty, and the role-sync ones may be empty or left out. Declare new ones in `src/env.ts` and `.env.example`.
+Every variable must be present or the app won't start ("Value is missing"). The webhook ones may be empty, and the role-sync ones and `SCHEDULING_CHANNEL_ID` may be empty or left out. Declare new ones in `src/env.ts` and `.env.example`.
 
 | Variable                                                                  | Purpose                                                  |
 | ------------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -49,6 +50,7 @@ Every variable must be present or the app won't start ("Value is missing"). The 
 | `ORGANIZER_ROLE_ID`                                                       | Role that makes someone an organizer                     |
 | `WEBHOOK_RESULTS_URL` / `WEBHOOK_ORGANIZERS_URL` / `WEBHOOK_PAIRINGS_URL` | Results, flags, weekly pairings (empty = off)            |
 | `DISCORD_BOT_TOKEN` / `PLAYER_ROLE_ID`                                    | Player role sync (empty = off)                           |
+| `SCHEDULING_CHANNEL_ID`                                                   | Channel the "Ping in Discord" button opens (empty = off) |
 | `DEV_DISCORD_IDS`                                                         | Dev only: real Discord ids for `db:reseed-dev`'s players |
 | `ORIGIN` / `TUNNEL_TOKEN` / `IMAGE_TAG`                                   | Servers only, see [Operations](docs/ops.md)              |
 

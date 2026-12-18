@@ -3,6 +3,7 @@
 	import ConfirmButton from '#lib/components/ConfirmButton.svelte';
 	import GameRows from '#lib/components/GameRows.svelte';
 	import MatchCard from '#lib/components/MatchCard.svelte';
+	import PingButton from '#lib/components/PingButton.svelte';
 	import ReplayPanel from '#lib/components/ReplayPanel.svelte';
 	import { parseReport } from '#lib/league/report.ts';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -102,6 +103,7 @@
 	<div>
 		<span class="eyebrow">{head} · Bo3</span>
 		<h1>{player(order[0]).displayName} vs {opponent}</h1>
+		{#if data.ping}<PingButton ping={data.ping} />{/if}
 	</div>
 
 	{#if form?.message}

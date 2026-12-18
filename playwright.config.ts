@@ -32,6 +32,7 @@ export default defineConfig({
 			WEBHOOK_RESULTS_URL: hook('results'),
 			WEBHOOK_ORGANIZERS_URL: hook('organizers'),
 			WEBHOOK_PAIRINGS_URL: hook('pairings'),
+			SCHEDULING_CHANNEL_ID: 'e2e-channel',
 			NODE_USE_ENV_PROXY: '1',
 			HTTPS_PROXY: 'http://127.0.0.1:9',
 			NO_PROXY: 'localhost'

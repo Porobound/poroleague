@@ -2,6 +2,7 @@
 	import Avatar from '#lib/components/Avatar.svelte';
 	import ConfirmButton from '#lib/components/ConfirmButton.svelte';
 	import MatchRows from '#lib/components/MatchRows.svelte';
+	import PingButton from '#lib/components/PingButton.svelte';
 	import PlayerLegends from '#lib/components/PlayerLegends.svelte';
 	import RankChart from '#lib/components/RankChart.svelte';
 	import SeasonHistory from '#lib/components/SeasonHistory.svelte';
@@ -59,6 +60,7 @@
 				<div class="name-row">
 					<h1 class={['profile-name', player.former && 'pb-former']}>{player.displayName}</h1>
 					<a class="tap" href="/players/{player.playerId}">Career</a>
+					{#if data.ping}<PingButton ping={data.ping} />{/if}
 					{#if data.canRequest && cal}
 						<ConfirmButton
 							action="?/requestHoliday"

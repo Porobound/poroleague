@@ -20,5 +20,9 @@ export const variables = defineEnvVars({
 	PLAYER_ROLE_ID: {
 		description: 'Discord role given to signed-up players. Empty = off.',
 		schema: (v) => v ?? ''
+	},
+	SCHEDULING_CHANNEL_ID: {
+		description: 'Discord channel the "Ping in Discord" button opens. Empty = off.',
+		schema: (v) => v ?? ''
 	}
 });

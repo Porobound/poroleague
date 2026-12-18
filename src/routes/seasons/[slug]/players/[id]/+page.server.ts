@@ -17,6 +17,7 @@ import {
 	seasonUnlocks
 } from '#lib/server/holidays.ts';
 import { playerMatches, publicMatches, seasonMatches } from '#lib/server/matches.ts';
+import { ping } from '#lib/server/ping.ts';
 import { erasePlayer } from '#lib/server/players.ts';
 import { postToOrganizers } from '#lib/server/webhooks.ts';
 import { cutEraseEmbed, dropEmbed, holidayEmbed } from '#lib/discord.ts';
@@ -90,6 +91,7 @@ export const load: PageServerLoad = ({ params, locals }) => {
 		showcase: player.former ? null : showcase(careerAchievements(db, player.playerId)),
 		season,
 		player,
+		ping: ping(viewer, player.playerId),
 		row: rank >= 0 ? standing!.rows[rank] : null,
 		rank: rank + 1,
 		// Everyone drawn into the group, dropped players included, as in the season history.

@@ -61,6 +61,8 @@ test('a season in play', async ({ browser }) => {
 		['player-season', s, me],
 		['player-schedule', `${s}/schedule`, me],
 		['player-own-page', `${s}/players/${me}`, me],
+		['player-other-page', `${s}/players/${player('shots', 2)}`, me],
+		['player-other-career', `/players/${player('shots', 2)}`, me],
 		['player-match-open', `${s}/matches/${open}`, me],
 		['player-match-reported', `${s}/matches/${reported}`, me],
 		['player-login-not-organizer', '/login/not-organizer', me],

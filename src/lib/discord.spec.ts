@@ -8,6 +8,7 @@ import {
 	holidayEmbed,
 	organizerEditEmbed,
 	pairingsPost,
+	pingMessage,
 	profileFromMember,
 	resultEmbed,
 	safeReturnTo,
@@ -250,5 +251,11 @@ describe('holidayEmbed', () => {
 		);
 		expect(e.url).toBe('https://x/seasons/a/admin/season#holidays');
 		expect(e.footer).toEqual({ text: 'Autumn 2026' });
+	});
+});
+
+describe('pingMessage', () => {
+	it('mentions the player, then the text and a space to type on', () => {
+		expect(pingMessage('80351110224678912')).toBe('<@80351110224678912> yo, when gaem? ');
 	});
 });

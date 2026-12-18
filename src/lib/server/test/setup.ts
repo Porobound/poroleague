@@ -26,7 +26,8 @@ vi.mock('$app/env/private', () => ({
 	WEBHOOK_ORGANIZERS_URL: '',
 	WEBHOOK_PAIRINGS_URL: '',
 	DISCORD_BOT_TOKEN: '',
-	PLAYER_ROLE_ID: ''
+	PLAYER_ROLE_ID: '',
+	SCHEDULING_CHANNEL_ID: 'test-channel'
 }));
 
 // beforeEach wipes every table: stop before any write unless the mock gave us the in-memory DB.
