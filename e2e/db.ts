@@ -248,9 +248,12 @@ export const dropPlayer = (key: SeasonKey, n: number) =>
 			.run(player(key, n), SEASONS[key])
 	);
 
-// Marks a player erased without dropping them, as in a season that ended before the erasure.
+// Marks a player erased, Discord link gone, without dropping them, as in a season that ended before
+// the erasure.
 export const markErased = (id: string) =>
-	write((db) => db.prepare('update players set erased_at = unixepoch() where id = ?').run(id));
+	write((db) =>
+		db.prepare('update players set erased_at = unixepoch(), discord_id = null where id = ?').run(id)
+	);
 
 // Soft-deletes the flow's season and frees its slug, as deleteSeason does, so the next flow can
 // have a running season of its own and a rerun after a failure can seed it again.

@@ -1153,3 +1153,13 @@ html {
 		border-top: 1px solid var(--line);
 	}
 }
+
+/* Ping in Discord (PingButton): the link with its hint beside it, the hint wrapping below on
+   a narrow screen. */
+.ping {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 10px;
+	min-width: 0;
+}
